@@ -84,16 +84,16 @@ SWIFT
 
   # The widget gallery belongs to Notification Center, which CI images may keep switched off.
   echo "::group::Notification Center"
-  local domain="gui/$(id -u)" service="com.apple.notificationcenterui"
+  local domain="gui/$(id -u)" service="com.apple.notificationcenterui.agent"
   echo "before: $(pgrep -lf 'NotificationCenter.app' | head -1 || true)"
   launchctl print-disabled "$domain" 2>/dev/null | grep -i -E 'notificationcenter|chronod|widget' || echo "nothing about it is disabled"
-  launchctl print "$domain/$service" 2>&1 | grep -E '^\s*(state|path|program) =' | head -4
   if ! pgrep -f 'NotificationCenter.app' >/dev/null; then
+    # As the login session's own agent, so that Finder's "Edit Widgets" request reaches it
     launchctl enable "$domain/$service" 2>&1 | tail -1
+    launchctl bootstrap "$domain" /System/Library/LaunchAgents/com.apple.notificationcenterui.plist 2>&1 | tail -1
     launchctl kickstart "$domain/$service" 2>&1 | tail -1
-    sleep 3
-    pgrep -f 'NotificationCenter.app' >/dev/null || open /System/Library/CoreServices/NotificationCenter.app 2>&1 | tail -1
-    sleep 8
+    sleep 10
+    launchctl print "$domain/$service" 2>&1 | grep -E '^\s*(state|pid) =' | head -3
     echo "after: $(pgrep -lf 'NotificationCenter.app' | head -1 || echo 'still not running')"
     # Let the widget service look at the app again now that its host runs
     remove
