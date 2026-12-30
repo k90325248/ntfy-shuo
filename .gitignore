@@ -1,0 +1,16 @@
+node_modules/
+.pnpm-store/
+dist/
+.nuxt/
+.output/
+src-tauri/target/
+src-tauri/gen/
+macos-widget/build/
+.DS_Store
+.env
+.env.*
+!.env.example
+*.p12
+*.cer
+*.key
+*.pem
