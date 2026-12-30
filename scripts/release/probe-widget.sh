@@ -60,91 +60,90 @@ escape() {
   sleep 2
 }
 
-# With a context menu open on the desktop: picks "Edit Widgets…" by typing its name, then
-# searches the gallery for the app.
-pick_and_search() {
-  local label="$1"
-  shot "$label-1-menu"
-  osascript -e 'tell application "System Events" to keystroke "Edit W"' -e 'delay 1' -e 'tell application "System Events" to key code 36' 2>&1 | tail -1
-  sleep 6
-  shot "$label-2-gallery"
-  osascript -e 'tell application "System Events" to keystroke "Ntfy"' 2>&1 | tail -1
-  sleep 4
-  shot "$label-3-search"
-  escape
-}
-
-# Three ways to open the widget gallery, each with screenshots, since nobody can look at the
-# machine: the desktop's context menu through the accessibility API, a real right-click, and the
-# "Edit Widgets" button at the bottom of Notification Center.
+# Opens the widget gallery from the desktop's context menu, searches it for the app, and saves
+# screenshots, since nobody can look at the machine. The menu needs a real right-click: the
+# accessibility API's "show menu" opens nothing on the desktop.
 gallery() {
   osascript -e 'tell application "System Events" to set visible of (first process whose bundle identifier is "com.k90325248.ntfy-shuo") to false' 2>&1 | tail -1
-  sleep 2
-
-  echo "::group::gallery A: accessibility"
-  osascript <<'OSA' 2>&1 | tail -12
-tell application "System Events"
-  tell process "Finder"
-    set frontmost to true
-    delay 1
-    log (get role of every UI element of scroll area 1)
-    try
-      perform action "AXShowMenu" of group 1 of scroll area 1
-    on error message
-      log "group 1: " & message
-      perform action "AXShowMenu" of scroll area 1
-    end try
-    delay 2
-  end tell
-end tell
-OSA
-  pick_and_search A
-  echo "::endgroup::"
-
-  echo "::group::gallery B: right-click"
-  cat > "$work/rightclick.swift" <<'SWIFT'
+  cat > "$work/click.swift" <<'SWIFT'
 import CoreGraphics
 import Foundation
-let point = CGPoint(x: 60, y: 400)
-for type in [CGEventType.rightMouseDown, .rightMouseUp] {
-    CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: point, mouseButton: .right)?.post(tap: .cghidEventTap)
+// click <left|right> <x> <y>, in screen points
+let arguments = CommandLine.arguments
+let right = arguments[1] == "right"
+let point = CGPoint(x: Double(arguments[2])!, y: Double(arguments[3])!)
+CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: point, mouseButton: .left)?.post(tap: .cghidEventTap)
+usleep(200_000)
+for type in right ? [CGEventType.rightMouseDown, .rightMouseUp] : [CGEventType.leftMouseDown, .leftMouseUp] {
+    CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: point, mouseButton: right ? .right : .left)?.post(tap: .cghidEventTap)
     usleep(150_000)
 }
 SWIFT
-  xcrun swiftc -O -o "$work/rightclick" "$work/rightclick.swift" 2>&1 | tail -3
-  "$work/rightclick"
+  xcrun swiftc -O -o "$work/click" "$work/click.swift" 2>&1 | tail -3
   sleep 2
-  pick_and_search B
-  echo "::endgroup::"
 
-  echo "::group::gallery C: Notification Center"
-  osascript <<'OSA' 2>&1 | tail -12
-tell application "System Events"
-  tell process "ControlCenter"
-    log (get description of every menu bar item of menu bar 1)
-    click (first menu bar item of menu bar 1 whose description contains "Clock")
-  end tell
-  delay 3
-  tell process "NotificationCenter"
-    set found to false
-    repeat with element in (entire contents of window 1)
-      try
-        if (role of element is "AXButton") and ((name of element as text) contains "Edit Widgets" or (description of element as text) contains "Edit Widgets") then
-          click element
-          set found to true
-          exit repeat
-        end if
-      end try
-    end repeat
-    log "Edit Widgets button found: " & found
-  end tell
+  echo "::group::gallery"
+  "$work/click" right 60 400
+  sleep 2
+  shot 1-menu
+  # The menu item, through accessibility if the open menu can be found, else where macOS 15 draws it
+  clicked="$(osascript <<'OSA' 2>&1 | tail -1
+tell application "System Events" to tell process "Finder"
+  repeat with place in {"process", "group", "scroll area"}
+    try
+      if place as text is "process" then
+        click (first menu item of menu 1 whose name starts with "Edit Widgets")
+      else if place as text is "group" then
+        click (first menu item of menu 1 of group 1 of scroll area 1 whose name starts with "Edit Widgets")
+      else
+        click (first menu item of menu 1 of scroll area 1 whose name starts with "Edit Widgets")
+      end if
+      return "clicked through accessibility: " & place
+    end try
+  end repeat
+  return "not found through accessibility"
 end tell
 OSA
-  sleep 6
-  shot "C-2-gallery"
+)"
+  echo "$clicked"
+  case "$clicked" in clicked*) ;; *) "$work/click" left "${EDIT_WIDGETS_X:-118}" "${EDIT_WIDGETS_Y:-487}" ;; esac
+  sleep 7
+  shot 2-gallery
   osascript -e 'tell application "System Events" to keystroke "Ntfy"' 2>&1 | tail -1
-  sleep 4
-  shot "C-3-search"
+  sleep 5
+  shot 3-search
+  # The same answer as text: everything in the gallery that names the app
+  osascript <<'OSA' 2>&1 | tail -8
+tell application "System Events"
+  set owners to name of every process whose name contains "Notification" or name contains "Widget"
+  log "processes: " & (owners as text)
+  repeat with owner in owners
+    tell process (owner as text)
+      set hits to {}
+      repeat with w in windows
+        repeat with element in (entire contents of w)
+          repeat with field in {"name", "value", "description"}
+            try
+              if field as text is "name" then
+                set t to (name of element) as text
+              else if field as text is "value" then
+                set t to (value of element) as text
+              else
+                set t to (description of element) as text
+              end if
+              if t contains "Ntfy" and hits does not contain t then set end of hits to t
+            end try
+          end repeat
+        end repeat
+      end repeat
+      log (owner as text) & " windows: " & (count of windows) & ", mentions of the app: " & (count of hits)
+      repeat with hit in hits
+        log "  " & hit
+      end repeat
+    end tell
+  end repeat
+end tell
+OSA
   escape
   echo "::endgroup::"
 }
