@@ -1,0 +1,11 @@
+[package]
+name = "ntfy-shuo-core"
+description = "What Ntfy Shuo does without a window: ntfy servers, messages and their history"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+thiserror = "2"
+url = "2"

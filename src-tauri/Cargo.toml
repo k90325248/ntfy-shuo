@@ -1,0 +1,38 @@
+[package]
+name = "ntfy-shuo"
+description = "Desktop client for ntfy"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[workspace]
+# The app is the root package; crates/core holds what does not need Tauri, so that it builds and
+# is tested on any system, CI's Linux included.
+members = ["crates/core"]
+# A bare cargo test, build or clippy in src-tauri covers the core too.
+default-members = [".", "crates/core"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+[lib]
+# Not the package's name: the library and the executable would collide on Windows
+# (https://github.com/rust-lang/cargo/issues/8519).
+name = "ntfy_shuo_lib"
+crate-type = ["rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+ntfy-shuo-core = { path = "crates/core" }
+tauri = { version = "2", features = [] }
+serde_json = "1"
+
+# Build scripts and proc macros only. With Xcode 27, stripping can leave a proc-macro library whose
+# string table is misaligned, which macOS 27 refuses to load ("mis-aligned LINKEDIT string pool").
+[profile.release.build-override]
+strip = "none"
