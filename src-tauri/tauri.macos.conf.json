@@ -1,0 +1,14 @@
+{
+  "build": {
+    "beforeBundleCommand": "node scripts/build-widget.mjs"
+  },
+  "bundle": {
+    "macOS": {
+      "minimumSystemVersion": "14.0",
+      "signingIdentity": "-",
+      "files": {
+        "PlugIns/NtfyShuoWidget.appex": "../macos-widget/build/NtfyShuoWidget.appex"
+      }
+    }
+  }
+}

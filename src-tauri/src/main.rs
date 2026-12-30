@@ -1,0 +1,207 @@
+//! Verification build: answers whether an app signed without an Apple Developer ID can show
+//! notifications with buttons and images and feed a desktop widget (docs/requirements.md §7).
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+mod native;
+
+use serde_json::{json, Value};
+use std::process::Command;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::OnceLock;
+use std::time::{SystemTime, UNIX_EPOCH};
+use tauri::{AppHandle, Emitter, Manager};
+use tauri_plugin_deep_link::DeepLinkExt;
+
+static APP: OnceLock<AppHandle> = OnceLock::new();
+static WRITES: AtomicU64 = AtomicU64::new(0);
+
+/// The image attached to the test notification.
+const TEST_IMAGE: &[u8] = include_bytes!("../icons/128x128@2x.png");
+
+fn now_ms() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0)
+}
+
+async fn blocking(work: impl FnOnce() -> Value + Send + 'static) -> Value {
+    tauri::async_runtime::spawn_blocking(work)
+        .await
+        .unwrap_or_else(|error| json!({ "ok": false, "error": error.to_string() }))
+}
+
+/// A notification's click or button, from the system: shown in the window's log.
+pub fn notification_action(id: String, action: String) {
+    let Some(app) = APP.get() else { return };
+    if action == "default" {
+        if let Some(window) = app.get_webview_window("main") {
+            let _ = window.show();
+            let _ = window.set_focus();
+        }
+    }
+    let _ = app.emit("notify-action", json!({ "id": id, "action": action }));
+}
+
+fn run(program: &str, args: &[&str]) -> String {
+    match Command::new(program).args(args).output() {
+        Ok(out) => format!(
+            "{}{}",
+            String::from_utf8_lossy(&out.stdout),
+            String::from_utf8_lossy(&out.stderr)
+        )
+        .trim()
+        .to_owned(),
+        Err(error) => error.to_string(),
+    }
+}
+
+/// Where this copy runs from and how it is signed, for the tester to report.
+#[tauri::command]
+async fn environment(app: AppHandle) -> Value {
+    let version = app.package_info().version.to_string();
+    let identifier = app.config().identifier.clone();
+    blocking(move || {
+        let executable = std::env::current_exe().unwrap_or_default();
+        // <bundle>.app/Contents/MacOS/<executable>
+        let bundle = executable.ancestors().nth(3).map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
+        let mut out = json!({ "version": version, "identifier": identifier, "os": std::env::consts::OS, "bundle": bundle });
+        if cfg!(target_os = "macos") {
+            let signature = run("/usr/bin/codesign", &["-dvv", &bundle]);
+            let pick = |key: &str| {
+                signature.lines().filter_map(|line| line.strip_prefix(key)).map(str::to_owned).collect::<Vec<_>>().join(", ")
+            };
+            out["osVersion"] = json!(run("/usr/bin/sw_vers", &["-productVersion"]));
+            out["signature"] = json!(pick("Signature="));
+            out["authority"] = json!(pick("Authority="));
+            out["teamIdentifier"] = json!(pick("TeamIdentifier="));
+            out["quarantine"] = json!(run("/usr/bin/xattr", &["-p", "com.apple.quarantine", &bundle]));
+        }
+        out
+    })
+    .await
+}
+
+#[tauri::command]
+async fn notify_status() -> Value {
+    blocking(native::notify_status).await
+}
+
+#[tauri::command]
+async fn notify_authorize() -> Value {
+    blocking(native::notify_authorize).await
+}
+
+/// A sample alert with up to three buttons and, if asked, an image.
+#[tauri::command]
+async fn notify_test(app: AppHandle, buttons: usize, image: bool) -> Value {
+    let cache = app
+        .path()
+        .app_cache_dir()
+        .map_err(|error| error.to_string());
+    blocking(move || {
+        let mut payload = json!({
+            "id": format!("test-{}", now_ms()),
+            "title": "資料庫連線數超過上限",
+            "subtitle": "系統告警",
+            "body": "db-prod-01 目前 480/500，請盡快處理。",
+            "thread": "alerts",
+        });
+        let actions = [("view", "開啟連結"), ("http", "確認收到"), ("copy", "複製編號")];
+        payload["actions"] = actions.iter().take(buttons).map(|(id, title)| json!({ "id": id, "title": title })).collect();
+        if image {
+            let path = match cache.and_then(|dir| {
+                std::fs::create_dir_all(&dir).map_err(|error| error.to_string())?;
+                let path = dir.join("test-image.png");
+                std::fs::write(&path, TEST_IMAGE).map_err(|error| error.to_string())?;
+                Ok(path)
+            }) {
+                Ok(path) => path,
+                Err(error) => return json!({ "ok": false, "error": format!("cannot write the test image: {error}") }),
+            };
+            payload["image"] = json!(path.to_string_lossy());
+        }
+        let mut out = native::notify_post(&payload);
+        out["id"] = payload["id"].clone();
+        out
+    })
+    .await
+}
+
+/// Writes the widget's data and asks macOS to redraw it. Each call changes the numbers, so a
+/// redraw is visible.
+#[tauri::command]
+async fn widget_write(app: AppHandle) -> Value {
+    let dir = app.path().app_data_dir().map_err(|error| error.to_string());
+    blocking(move || {
+        let count = WRITES.fetch_add(1, Ordering::Relaxed) + 1;
+        let now = now_ms();
+        let data = json!({
+            "updatedAt": now,
+            "unread": count,
+            "messages": [
+                { "id": "m3", "title": format!("第 {count} 次寫入：資料庫連線數超過上限"), "topic": "系統告警", "priority": 5, "time": now },
+                { "id": "m2", "title": "每日弱點掃描：3 項高風險", "topic": "弱點掃描", "priority": 4, "time": now - 3_600_000 },
+                { "id": "m1", "title": "新的使用者回饋", "topic": "使用者回饋", "priority": 3, "time": now - 86_400_000 },
+            ],
+        });
+        let written = dir.and_then(|dir| {
+            std::fs::create_dir_all(&dir).map_err(|error| error.to_string())?;
+            let path = dir.join("widget.json");
+            std::fs::write(&path, data.to_string()).map_err(|error| error.to_string())?;
+            Ok(path)
+        });
+        match written {
+            Ok(path) => {
+                native::widget_reload();
+                json!({ "ok": true, "path": path.to_string_lossy(), "unread": count })
+            }
+            Err(error) => json!({ "ok": false, "error": error }),
+        }
+    })
+    .await
+}
+
+#[tauri::command]
+async fn widget_state() -> Value {
+    blocking(native::widget_state).await
+}
+
+/// `--self-check` prints what the system says about notifications and widgets and exits, without
+/// opening a window: for checking a build on a machine nobody is sitting at.
+fn self_check() {
+    let report = json!({
+        "version": env!("CARGO_PKG_VERSION"),
+        "notifications": native::notify_status(),
+        "widgets": native::widget_state(),
+    });
+    println!("{report:#}");
+}
+
+fn main() {
+    if std::env::args().any(|argument| argument == "--self-check") {
+        return self_check();
+    }
+    tauri::Builder::default()
+        .plugin(tauri_plugin_deep_link::init())
+        .setup(|app| {
+            let _ = APP.set(app.handle().clone());
+            native::init();
+            let handle = app.handle().clone();
+            app.deep_link().on_open_url(move |event| {
+                let urls: Vec<String> = event.urls().iter().map(ToString::to_string).collect();
+                let _ = handle.emit("deep-link", urls);
+            });
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            environment,
+            notify_status,
+            notify_authorize,
+            notify_test,
+            widget_write,
+            widget_state
+        ])
+        .run(tauri::generate_context!())
+        .expect("cannot start Ntfy Shuo");
+}

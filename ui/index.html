@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ntfy Shuo</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f5f6f8;
+        --panel: #ffffff;
+        --text: #202631;
+        --muted: #6b7483;
+        --border: #e1e5eb;
+        --primary: #4568b2;
+        --ok: #398074;
+        --bad: #b3403a;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #191d24;
+          --panel: #222832;
+          --text: #e7ebf2;
+          --muted: #9aa7bb;
+          --border: #343d4b;
+          --primary: #91aff2;
+          --ok: #8ac3b6;
+          --bad: #e89a94;
+        }
+      }
+      body {
+        margin: 0;
+        padding: 20px 24px 28px;
+        background: var(--bg);
+        color: var(--text);
+        font: 14px/1.6 -apple-system, 'PingFang TC', 'Microsoft JhengHei', 'Segoe UI', sans-serif;
+      }
+      h1 {
+        font-size: 20px;
+        margin: 0 0 2px;
+      }
+      h2 {
+        font-size: 15px;
+        margin: 0 0 4px;
+      }
+      p {
+        margin: 0 0 10px;
+        color: var(--muted);
+      }
+      section {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 9px;
+        padding: 14px 16px;
+        margin-top: 14px;
+      }
+      button {
+        font: inherit;
+        padding: 5px 12px;
+        margin: 0 6px 6px 0;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: transparent;
+        color: var(--primary);
+        cursor: pointer;
+      }
+      button:hover {
+        border-color: var(--primary);
+      }
+      dl {
+        display: grid;
+        grid-template-columns: max-content 1fr;
+        gap: 2px 14px;
+        margin: 0;
+      }
+      dt {
+        color: var(--muted);
+      }
+      dd {
+        margin: 0;
+        word-break: break-all;
+      }
+      #log {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        font: 12px/1.6 ui-monospace, Menlo, Consolas, monospace;
+        max-height: 220px;
+        overflow: auto;
+      }
+      #log li {
+        padding: 3px 0;
+        border-top: 1px solid var(--border);
+        word-break: break-all;
+      }
+      .ok {
+        color: var(--ok);
+      }
+      .bad {
+        color: var(--bad);
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Ntfy Shuo 驗證版</h1>
+    <p>確認沒有 Apple 開發者簽章的 App 能不能顯示帶按鈕和圖片的通知，以及桌面小工具能不能用。</p>
+
+    <section>
+      <h2>這份 App</h2>
+      <dl id="environment"></dl>
+    </section>
+
+    <section>
+      <h2>1. 通知</h2>
+      <p>先要求權限，再發測試通知。按通知上的按鈕後，下面的紀錄應該出現對應的一行。</p>
+      <button data-run="notify_status">查詢權限</button>
+      <button data-run="notify_authorize">要求權限</button>
+      <br />
+      <button data-run="notify_test" data-args='{"buttons":3,"image":true}'>按鈕加圖片</button>
+      <button data-run="notify_test" data-args='{"buttons":3,"image":false}'>只有按鈕</button>
+      <button data-run="notify_test" data-args='{"buttons":0,"image":true}'>只有圖片</button>
+      <button data-run="notify_test" data-args='{"buttons":0,"image":false}'>純文字</button>
+    </section>
+
+    <section>
+      <h2>2. 桌面小工具</h2>
+      <p>在桌面按右鍵選「編輯小工具」，找到 Ntfy Shuo 並加入。之後每按一次「寫入資料」，小工具上的數字應該跟著變。</p>
+      <button data-run="widget_write">寫入資料</button>
+      <button data-run="widget_state">查詢已加入的小工具</button>
+    </section>
+
+    <section>
+      <h2>紀錄</h2>
+      <ul id="log"></ul>
+    </section>
+
+    <script>
+      const { invoke } = window.__TAURI__.core;
+      const { listen } = window.__TAURI__.event;
+      const logList = document.getElementById('log');
+
+      function log(label, value, bad) {
+        const item = document.createElement('li');
+        const time = new Date().toLocaleTimeString('zh-TW', { hour12: false });
+        item.textContent = `${time}  ${label}  ${typeof value === 'string' ? value : JSON.stringify(value)}`;
+        if (bad !== undefined) item.className = bad ? 'bad' : 'ok';
+        logList.prepend(item);
+      }
+
+      for (const button of document.querySelectorAll('button[data-run]')) {
+        button.addEventListener('click', async () => {
+          const command = button.dataset.run;
+          const args = button.dataset.args ? JSON.parse(button.dataset.args) : undefined;
+          try {
+            const result = await invoke(command, args);
+            log(button.textContent, result, result && result.ok === false);
+          } catch (error) {
+            log(button.textContent, String(error), true);
+          }
+        });
+      }
+
+      listen('notify-action', (event) => log('通知回報', event.payload, false));
+      listen('deep-link', (event) => log('連結開啟', event.payload, false));
+
+      const labels = {
+        version: '版本',
+        identifier: '識別碼',
+        osVersion: '系統版本',
+        signature: '簽章種類',
+        authority: '簽章者',
+        teamIdentifier: 'Team ID',
+        quarantine: '隔離標記',
+        bundle: '位置'
+      };
+      invoke('environment').then((info) => {
+        const list = document.getElementById('environment');
+        for (const [key, label] of Object.entries(labels)) {
+          if (!(key in info)) continue;
+          const term = document.createElement('dt');
+          term.textContent = label;
+          const detail = document.createElement('dd');
+          detail.textContent = info[key] || '（無）';
+          list.append(term, detail);
+        }
+      });
+    </script>
+  </body>
+</html>
