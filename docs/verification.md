@@ -2,6 +2,8 @@
 
 驗證版要回答「不買簽章」做不做得成，題目列在 [requirements.md](requirements.md) 第 7 節。這份文件記錄每一輪的做法和結果。
 
+驗證版的程式和文中提到的腳本在 `spike/self-signed-check` 分支，不在 `main`。
+
 ## 取得驗證版
 
 驗證版由 GitHub Actions 建置，放在 [Releases](https://github.com/k90325248/ntfy-shuo/releases)。
@@ -195,4 +197,24 @@ Requested to add extension, but purging instead because we shouldn't cache it
 
 還沒有做到的：除了開發者以外，沒有其他人在自己的 Mac 上把小工具放到桌面使用。
 
-「不買簽章」做得成。只剩 Windows 舊通知這一項要另外處理，做法列在 [requirements.md](requirements.md) 第 10 節。
+「不買簽章」做得成。只剩 Windows 舊通知這一項要另外處理，第 4 輪用連結啟動解決了。
+
+### 第 4 輪：Windows 用連結啟動的通知（2026-12-30）
+
+- **做法**：0.0.3 多了一種通知，通知本體和按鈕都是 `ntfyshuo://notification/<編號>/<動作>` 連結，由 Windows 開啟後交給 App。Windows 開連結時會再啟動一次 App，新的那份把連結交給已經在執行的那份，然後結束。
+- **環境**：Windows 11（組建 10.0.26320），x64。從 0.0.2 在 App 裡更新到 0.0.3。
+
+「Windows：用連結啟動的通知」的八個步驟全部通過。
+
+| 項目 | 結果 |
+| --- | --- |
+| 更新到 0.0.3 | 完成 |
+| 系統版本的顯示 | 沒有亂碼 |
+| `ntfyshuo://` 的註冊 | 安裝檔已註冊 |
+| 通知、圖片、三個按鈕 | 都有顯示 |
+| 通知在畫面上時按按鈕、點本體 | App 收到連結 |
+| 通知中心裡的舊通知 | 點了 App 收到連結，縮小的視窗回到前面 |
+| App 關掉後點通知中心裡的舊通知 | App 被開啟，並收到連結 |
+| 視窗數量 | 工作列上只有一個 |
+
+結論：Windows 的通知改用連結啟動，不需要另外實作啟動器。
