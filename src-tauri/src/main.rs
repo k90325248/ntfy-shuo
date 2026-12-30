@@ -45,7 +45,15 @@ pub fn notification_action(id: String, action: String) {
 }
 
 fn run(program: &str, args: &[&str]) -> String {
-    match Command::new(program).args(args).output() {
+    let mut command = Command::new(program);
+    command.args(args);
+    #[cfg(windows)]
+    {
+        // No console window flashing up behind the app (CREATE_NO_WINDOW)
+        use std::os::windows::process::CommandExt;
+        command.creation_flags(0x0800_0000);
+    }
+    match command.output() {
         Ok(out) => format!(
             "{}{}",
             String::from_utf8_lossy(&out.stdout),
@@ -64,9 +72,16 @@ async fn environment(app: AppHandle) -> Value {
     let identifier = app.config().identifier.clone();
     blocking(move || {
         let executable = std::env::current_exe().unwrap_or_default();
-        // <bundle>.app/Contents/MacOS/<executable>
-        let bundle = executable.ancestors().nth(3).map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
+        let bundle = if cfg!(target_os = "macos") {
+            // <bundle>.app/Contents/MacOS/<executable>
+            executable.ancestors().nth(3).unwrap_or(&executable).to_string_lossy().into_owned()
+        } else {
+            executable.to_string_lossy().into_owned()
+        };
         let mut out = json!({ "version": version, "identifier": identifier, "os": std::env::consts::OS, "bundle": bundle });
+        if cfg!(windows) {
+            out["osVersion"] = json!(run("cmd", &["/C", "ver"]));
+        }
         if cfg!(target_os = "macos") {
             let signature = run("/usr/bin/codesign", &["-dvv", &bundle]);
             let pick = |key: &str| {
@@ -93,9 +108,16 @@ async fn notify_authorize() -> Value {
     blocking(native::notify_authorize).await
 }
 
-/// A sample alert with up to three buttons and, if asked, an image.
+/// A sample alert with up to three buttons and, if asked, an image. `powershell` sends it as
+/// PowerShell on Windows, to tell a toast Windows refuses from this app apart from one it cannot show.
 #[tauri::command]
-async fn notify_test(app: AppHandle, buttons: usize, image: bool) -> Value {
+async fn notify_test(
+    app: AppHandle,
+    buttons: usize,
+    image: bool,
+    powershell: Option<bool>,
+) -> Value {
+    let identifier = app.config().identifier.clone();
     let cache = app
         .path()
         .app_cache_dir()
@@ -107,6 +129,9 @@ async fn notify_test(app: AppHandle, buttons: usize, image: bool) -> Value {
             "subtitle": "系統告警",
             "body": "db-prod-01 目前 480/500，請盡快處理。",
             "thread": "alerts",
+            // Windows only: the toast's source
+            "appId": identifier,
+            "powershell": powershell.unwrap_or(false),
         });
         let actions = [("view", "開啟連結"), ("http", "確認收到"), ("copy", "複製編號")];
         payload["actions"] = actions.iter().take(buttons).map(|(id, title)| json!({ "id": id, "title": title })).collect();

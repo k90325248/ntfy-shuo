@@ -15,6 +15,9 @@ tauri-plugin-deep-link = "2"
 tauri-plugin-updater = "2"
 serde_json = "1"
 
+[target.'cfg(windows)'.dependencies]
+tauri-winrt-notification = "0.9"
+
 # Build scripts and proc macros only. With Xcode 27, stripping can leave a proc-macro library whose
 # string table is misaligned, which macOS 27 refuses to load ("mis-aligned LINKEDIT string pool").
 [profile.release.build-override]

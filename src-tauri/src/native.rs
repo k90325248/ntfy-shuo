@@ -1,5 +1,5 @@
 //! The system's notification and widget APIs. On macOS they are in native/macos/Bridge.swift,
-//! linked as a static library by build.rs. Every call here may block, so none belongs on the main
+//! linked as a static library by build.rs; on Windows, toasts through tauri-winrt-notification. Every call here may block, so none belongs on the main
 //! thread.
 use serde_json::{json, Value};
 
@@ -66,7 +66,81 @@ mod imp {
     }
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(windows)]
+mod imp {
+    use super::*;
+    use std::path::Path;
+    use tauri_winrt_notification::{Duration, Toast, ToastDismissalReason};
+
+    pub fn init() {}
+
+    /// Windows asks the user for no permission.
+    pub fn notify_status() -> Value {
+        json!({ "ok": true, "status": "notRequired" })
+    }
+
+    pub fn notify_authorize() -> Value {
+        json!({ "ok": true, "granted": true })
+    }
+
+    /// A toast's source is `appId`, the AppUserModelID the installer gave the Start menu shortcut,
+    /// or PowerShell's when `powershell` is set: Windows shows no toast from an unregistered source.
+    /// Clicks and dismissals arrive only while this process runs.
+    pub fn notify_post(payload: &Value) -> Value {
+        let text = |key: &str| payload[key].as_str().unwrap_or_default();
+        let source = if payload["powershell"] == json!(true) {
+            Toast::POWERSHELL_APP_ID
+        } else {
+            text("appId")
+        };
+        let mut toast = Toast::new(source)
+            .title(text("title"))
+            .text1(text("subtitle"))
+            .text2(text("body"))
+            .duration(Duration::Short)
+            .launch("default");
+        if let Some(image) = payload["image"].as_str() {
+            toast = toast.hero(Path::new(image), "");
+        }
+        for action in payload["actions"].as_array().into_iter().flatten() {
+            let field = |key: &str| action[key].as_str().unwrap_or_default();
+            toast = toast.add_button(field("title"), field("id"));
+        }
+        let (clicked, dismissed) = (text("id").to_owned(), text("id").to_owned());
+        let shown = toast
+            .on_activated(move |action| {
+                crate::notification_action(
+                    clicked.clone(),
+                    action.unwrap_or_else(|| "default".to_owned()),
+                );
+                Ok(())
+            })
+            .on_dismissed(move |reason| {
+                let reason = if reason == Some(ToastDismissalReason::UserCanceled) {
+                    "dismiss"
+                } else if reason == Some(ToastDismissalReason::TimedOut) {
+                    "timeout"
+                } else {
+                    "hidden"
+                };
+                crate::notification_action(dismissed.clone(), reason.to_owned());
+                Ok(())
+            })
+            .show();
+        match shown {
+            Ok(()) => json!({ "ok": true, "source": source }),
+            Err(error) => json!({ "ok": false, "error": error.to_string() }),
+        }
+    }
+
+    pub fn widget_reload() {}
+
+    pub fn widget_state() -> Value {
+        json!({ "ok": false, "error": "no widget on Windows" })
+    }
+}
+
+#[cfg(not(any(target_os = "macos", windows)))]
 mod imp {
     use super::*;
 

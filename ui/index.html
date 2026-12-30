@@ -120,9 +120,17 @@
       <button data-run="notify_test" data-args='{"buttons":3,"image":false}'>只有按鈕</button>
       <button data-run="notify_test" data-args='{"buttons":0,"image":true}'>只有圖片</button>
       <button data-run="notify_test" data-args='{"buttons":0,"image":false}'>純文字</button>
+      <div id="windows-only" hidden>
+        <p>
+          Windows：等通知自己消失後，到通知中心點那則舊通知，看紀錄有沒有多一行「通知回報」。如果上面的按鈕都沒有跳出通知，再試下面這顆。
+        </p>
+        <button data-run="notify_test" data-args='{"buttons":3,"image":true,"powershell":true}'>
+          按鈕加圖片（以 PowerShell 的名義）
+        </button>
+      </div>
     </section>
 
-    <section>
+    <section id="widget-section">
       <h2>2. 桌面小工具</h2>
       <p>在桌面按右鍵選「編輯小工具」，找到 Ntfy Shuo 並加入。之後每按一次「寫入資料」，小工具上的數字應該跟著變。</p>
       <button data-run="widget_write">寫入資料</button>
@@ -181,6 +189,8 @@
         bundle: '位置'
       };
       invoke('environment').then((info) => {
+        document.getElementById('windows-only').hidden = info.os !== 'windows';
+        document.getElementById('widget-section').hidden = info.os !== 'macos';
         const list = document.getElementById('environment');
         for (const [key, label] of Object.entries(labels)) {
           if (!(key in info)) continue;
