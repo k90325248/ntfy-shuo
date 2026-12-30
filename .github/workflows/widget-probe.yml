@@ -17,7 +17,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release download v0.0.1 --repo "$GITHUB_REPOSITORY" --pattern '*.dmg' --dir release-assets
-      - run: bash scripts/release/probe-widget.sh release-assets/*.dmg
+      - run: bash scripts/release/probe-widget.sh release-assets/*.dmg gallery
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
