@@ -12,4 +12,10 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 tauri = { version = "2", features = [] }
 tauri-plugin-deep-link = "2"
+tauri-plugin-updater = "2"
 serde_json = "1"
+
+# Build scripts and proc macros only. With Xcode 27, stripping can leave a proc-macro library whose
+# string table is misaligned, which macOS 27 refuses to load ("mis-aligned LINKEDIT string pool").
+[profile.release.build-override]
+strip = "none"
