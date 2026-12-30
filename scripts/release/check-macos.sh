@@ -22,10 +22,6 @@ echo "Gatekeeper (expected to reject an app without an Apple signature):"
 spctl --assess --type execute -vv "$app" 2>&1
 echo "::endgroup::"
 
-echo "::group::Self-check"
-"$app/Contents/MacOS/ntfy-shuo" --self-check || { echo "self-check: FAILED"; failed=1; }
-echo "::endgroup::"
-
 open "$app"
 sleep 20
 if pgrep -f "Ntfy Shuo.app/Contents/MacOS/ntfy-shuo" >/dev/null; then echo "app: running"; else echo "app: NOT running"; failed=1; fi
@@ -36,7 +32,16 @@ else
   failed=1
 fi
 
-echo "::group::System log"
+echo "::group::Self-check"
+"$app/Contents/MacOS/ntfy-shuo" --self-check || { echo "self-check: FAILED"; failed=1; }
+echo "::endgroup::"
+
+# What the system's own services said about the app. chronod is the widget service: whether it
+# keeps the extension it was told about decides whether the widget is offered to the user.
+echo "::group::System log about the app"
 log show --last 3m --style compact --predicate '(process == "amfid" OR process == "chronod" OR process == "pkd" OR process == "usernoted" OR process == "syspolicyd") AND (eventMessage CONTAINS[c] "ntfy-shuo" OR eventMessage CONTAINS[c] "NtfyShuo" OR eventMessage CONTAINS[c] "Ntfy Shuo")' 2>/dev/null | tail -60
+echo "::endgroup::"
+echo "::group::Widget service log"
+log show --last 3m --style compact --predicate 'process == "chronod"' 2>/dev/null | tail -200
 echo "::endgroup::"
 exit "$failed"
