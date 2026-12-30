@@ -82,11 +82,33 @@ SWIFT
   xcrun swiftc -O -o "$work/click" "$work/click.swift" 2>&1 | tail -3
   sleep 2
 
+  # The widget gallery belongs to Notification Center, which CI images may keep switched off.
+  echo "::group::Notification Center"
+  local domain="gui/$(id -u)" service="com.apple.notificationcenterui"
+  echo "before: $(pgrep -lf 'NotificationCenter.app' | head -1 || true)"
+  launchctl print-disabled "$domain" 2>/dev/null | grep -i -E 'notificationcenter|chronod|widget' || echo "nothing about it is disabled"
+  launchctl print "$domain/$service" 2>&1 | grep -E '^\s*(state|path|program) =' | head -4
+  if ! pgrep -f 'NotificationCenter.app' >/dev/null; then
+    launchctl enable "$domain/$service" 2>&1 | tail -1
+    launchctl kickstart "$domain/$service" 2>&1 | tail -1
+    sleep 3
+    pgrep -f 'NotificationCenter.app' >/dev/null || open /System/Library/CoreServices/NotificationCenter.app 2>&1 | tail -1
+    sleep 8
+    echo "after: $(pgrep -lf 'NotificationCenter.app' | head -1 || echo 'still not running')"
+    # Let the widget service look at the app again now that its host runs
+    remove
+    install
+    observe with-notification-center
+    osascript -e 'tell application "System Events" to set visible of (first process whose bundle identifier is "com.k90325248.ntfy-shuo") to false' 2>&1 | tail -1
+  fi
+  echo "::endgroup::"
+
   echo "::group::gallery"
   "$work/click" right 60 400
   sleep 2
   shot 1-menu
-  # The menu item, through accessibility if the open menu can be found, else where macOS 15 draws it
+  # The menu item, through accessibility if the open menu can be found, else where macOS 15 and 26
+  # both draw it on a 1024x768 screen
   clicked="$(osascript <<'OSA' 2>&1 | tail -1
 tell application "System Events" to tell process "Finder"
   repeat with place in {"process", "group", "scroll area"}
@@ -106,7 +128,7 @@ end tell
 OSA
 )"
   echo "$clicked"
-  case "$clicked" in clicked*) ;; *) "$work/click" left "${EDIT_WIDGETS_X:-118}" "${EDIT_WIDGETS_Y:-487}" ;; esac
+  case "$clicked" in clicked*) ;; *) "$work/click" left 130 490 ;; esac
   sleep 7
   shot 2-gallery
   osascript -e 'tell application "System Events" to keystroke "Ntfy"' 2>&1 | tail -1
