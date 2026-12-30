@@ -17,6 +17,11 @@ serde_json = "1"
 
 [target.'cfg(windows)'.dependencies]
 tauri-winrt-notification = "0.9"
+# For the toast whose clicks come back as ntfyshuo:// links: the crate above cannot mark a toast
+# or a button as opening a link, so that one is built with the Windows API directly.
+windows = { version = "0.62", features = ["Data_Xml_Dom", "UI_Notifications"] }
+# A clicked link starts a second copy of the app, which hands the link to the running one.
+tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
 
 # Build scripts and proc macros only. With Xcode 27, stripping can leave a proc-macro library whose
 # string table is misaligned, which macOS 27 refuses to load ("mis-aligned LINKEDIT string pool").

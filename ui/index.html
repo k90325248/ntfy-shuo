@@ -122,8 +122,11 @@
       <button data-run="notify_test" data-args='{"buttons":0,"image":false}'>純文字</button>
       <div id="windows-only" hidden>
         <p>
-          Windows：等通知自己消失後，到通知中心點那則舊通知，看紀錄有沒有多一行「通知回報」。如果上面的按鈕都沒有跳出通知，再試下面這顆。
+          Windows：上面幾顆發的通知，離開畫面進到通知中心之後，點了 App 收不到。下面這顆改用連結啟動：點通知或上面的按鈕時，紀錄應該多一行「連結開啟」。App
+          沒開的時候點，App 會被開啟，紀錄裡會有一行「啟動連結」。
         </p>
+        <button data-run="notify_test" data-args='{"buttons":3,"image":true,"links":true}'>按鈕加圖片（連結啟動）</button>
+        <p>如果上面的按鈕都沒有跳出通知，再試下面這顆。</p>
         <button data-run="notify_test" data-args='{"buttons":3,"image":true,"powershell":true}'>
           按鈕加圖片（以 PowerShell 的名義）
         </button>
@@ -182,12 +185,18 @@
         version: '版本',
         identifier: '識別碼',
         osVersion: '系統版本',
+        scheme: '連結註冊',
         signature: '簽章種類',
         authority: '簽章者',
         teamIdentifier: 'Team ID',
         quarantine: '隔離標記',
         bundle: '位置'
       };
+      // A link that started the app came before this page could listen for it
+      invoke('launch_links').then((urls) => {
+        if (Array.isArray(urls) ? urls.length : urls) log('啟動連結', urls, !Array.isArray(urls));
+      });
+
       invoke('environment').then((info) => {
         document.getElementById('windows-only').hidden = info.os !== 'windows';
         document.getElementById('widget-section').hidden = info.os !== 'macos';

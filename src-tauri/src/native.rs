@@ -85,9 +85,17 @@ mod imp {
 
     /// A toast's source is `appId`, the AppUserModelID the installer gave the Start menu shortcut,
     /// or PowerShell's when `powershell` is set: Windows shows no toast from an unregistered source.
-    /// Clicks and dismissals arrive only while this process runs.
+    /// Clicks and dismissals arrive only while this process runs and the toast is on screen: once
+    /// it has moved to the notification center, a click removes it and tells the app nothing.
+    /// With `links`, the clicks come back as links instead (`post_with_links`).
     pub fn notify_post(payload: &Value) -> Value {
         let text = |key: &str| payload[key].as_str().unwrap_or_default();
+        if payload["links"] == json!(true) {
+            return match post_with_links(payload) {
+                Ok(()) => json!({ "ok": true, "source": text("appId"), "links": true }),
+                Err(error) => json!({ "ok": false, "error": error.to_string() }),
+            };
+        }
         let source = if payload["powershell"] == json!(true) {
             Toast::POWERSHELL_APP_ID
         } else {
@@ -131,6 +139,63 @@ mod imp {
             Ok(()) => json!({ "ok": true, "source": source }),
             Err(error) => json!({ "ok": false, "error": error.to_string() }),
         }
+    }
+
+    /// The same toast, except that its body and its buttons open `ntfyshuo://notification/<id>/<action>`
+    /// links instead of calling back into this process. Windows opens a link whether the toast is
+    /// on screen or in the notification center, and starts the app if it is not running; the link
+    /// then arrives like any other link to the app.
+    fn post_with_links(payload: &Value) -> windows::core::Result<()> {
+        use windows::core::{h, HSTRING};
+        use windows::Data::Xml::Dom::XmlDocument;
+        use windows::UI::Notifications::{ToastNotification, ToastNotificationManager};
+
+        let text = |key: &str| payload[key].as_str().unwrap_or_default();
+        let link = |action: &str| {
+            HSTRING::from(format!("ntfyshuo://notification/{}/{action}", text("id")))
+        };
+
+        let document = XmlDocument::new()?;
+        let toast = document.CreateElement(h!("toast"))?;
+        toast.SetAttribute(h!("duration"), h!("short"))?;
+        toast.SetAttribute(h!("activationType"), h!("protocol"))?;
+        toast.SetAttribute(h!("launch"), &link("default"))?;
+
+        let visual = document.CreateElement(h!("visual"))?;
+        let binding = document.CreateElement(h!("binding"))?;
+        binding.SetAttribute(h!("template"), h!("ToastGeneric"))?;
+        if let Some(image) = payload["image"].as_str() {
+            let element = document.CreateElement(h!("image"))?;
+            element.SetAttribute(h!("src"), &HSTRING::from(format!("file:///{image}")))?;
+            element.SetAttribute(h!("placement"), h!("Hero"))?;
+            binding.AppendChild(&element)?;
+        }
+        for key in ["title", "subtitle", "body"] {
+            let element = document.CreateElement(h!("text"))?;
+            element.SetInnerText(&HSTRING::from(text(key)))?;
+            binding.AppendChild(&element)?;
+        }
+        visual.AppendChild(&binding)?;
+        toast.AppendChild(&visual)?;
+
+        let buttons = payload["actions"].as_array().map(Vec::as_slice).unwrap_or_default();
+        if !buttons.is_empty() {
+            let actions = document.CreateElement(h!("actions"))?;
+            for button in buttons {
+                let field = |key: &str| button[key].as_str().unwrap_or_default();
+                let element = document.CreateElement(h!("action"))?;
+                element.SetAttribute(h!("content"), &HSTRING::from(field("title")))?;
+                element.SetAttribute(h!("activationType"), h!("protocol"))?;
+                element.SetAttribute(h!("arguments"), &link(field("id")))?;
+                actions.AppendChild(&element)?;
+            }
+            toast.AppendChild(&actions)?;
+        }
+        document.AppendChild(&toast)?;
+
+        let notification = ToastNotification::CreateToastNotification(&document)?;
+        ToastNotificationManager::CreateToastNotifierWithId(&HSTRING::from(text("appId")))?
+            .Show(&notification)
     }
 
     pub fn widget_reload() {}

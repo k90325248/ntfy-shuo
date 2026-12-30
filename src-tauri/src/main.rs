@@ -14,6 +14,9 @@ use tauri_plugin_deep_link::DeepLinkExt;
 use tauri_plugin_updater::UpdaterExt;
 
 static APP: OnceLock<AppHandle> = OnceLock::new();
+/// Windows: whether the `ntfyshuo://` scheme already pointed at this copy when it started, which
+/// is the installer's doing.
+static SCHEME_AT_START: OnceLock<bool> = OnceLock::new();
 static WRITES: AtomicU64 = AtomicU64::new(0);
 
 /// The image attached to the test notification.
@@ -79,8 +82,15 @@ async fn environment(app: AppHandle) -> Value {
             executable.to_string_lossy().into_owned()
         };
         let mut out = json!({ "version": version, "identifier": identifier, "os": std::env::consts::OS, "bundle": bundle });
+        if let Some(registered) = SCHEME_AT_START.get() {
+            out["scheme"] = json!(if *registered { "安裝檔已註冊" } else { "安裝檔沒有註冊，由 App 補上" });
+        }
         if cfg!(windows) {
-            out["osVersion"] = json!(run("cmd", &["/C", "ver"]));
+            // `ver` prints "Microsoft Windows [Version 10.0.x.y]" with the word in the system's own
+            // code page, which is not UTF-8 on every system, so only the number is kept.
+            let ver = run("cmd", &["/C", "ver"]);
+            let number = ver.rsplit(' ').next().unwrap_or_default().trim_end_matches(']');
+            out["osVersion"] = json!(format!("Windows {number}"));
         }
         if cfg!(target_os = "macos") {
             let signature = run("/usr/bin/codesign", &["-dvv", &bundle]);
@@ -108,14 +118,16 @@ async fn notify_authorize() -> Value {
     blocking(native::notify_authorize).await
 }
 
-/// A sample alert with up to three buttons and, if asked, an image. `powershell` sends it as
-/// PowerShell on Windows, to tell a toast Windows refuses from this app apart from one it cannot show.
+/// A sample alert with up to three buttons and, if asked, an image. Windows only: `powershell`
+/// sends it as PowerShell, to tell a toast Windows refuses from this app apart from one it cannot
+/// show; `links` makes its body and buttons open `ntfyshuo://` links instead of calling back.
 #[tauri::command]
 async fn notify_test(
     app: AppHandle,
     buttons: usize,
     image: bool,
     powershell: Option<bool>,
+    links: Option<bool>,
 ) -> Value {
     let identifier = app.config().identifier.clone();
     let cache = app
@@ -132,6 +144,7 @@ async fn notify_test(
             // Windows only: the toast's source
             "appId": identifier,
             "powershell": powershell.unwrap_or(false),
+            "links": links.unwrap_or(false),
         });
         let actions = [("view", "開啟連結"), ("http", "確認收到"), ("copy", "複製編號")];
         payload["actions"] = actions.iter().take(buttons).map(|(id, title)| json!({ "id": id, "title": title })).collect();
@@ -228,6 +241,16 @@ async fn update_install(app: AppHandle) -> Value {
     }
 }
 
+/// The links this copy was started with: a notification or a widget clicked while the app was
+/// not running. The page asks once it has loaded, since it cannot hear a link that came before.
+#[tauri::command]
+fn launch_links(app: AppHandle) -> Value {
+    match app.deep_link().get_current() {
+        Ok(urls) => json!(urls.unwrap_or_default().iter().map(ToString::to_string).collect::<Vec<_>>()),
+        Err(error) => json!({ "ok": false, "error": error.to_string() }),
+    }
+}
+
 /// `--self-check` prints what the system says about notifications and widgets and exits, without
 /// opening a window: for checking a build on a machine nobody is sitting at.
 fn self_check() {
@@ -243,15 +266,36 @@ fn main() {
     if std::env::args().any(|argument| argument == "--self-check") {
         return self_check();
     }
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    // Before every other plugin, as it asks. Windows opens an ntfyshuo:// link by starting the
+    // app again with the link as its argument: this makes that second copy hand the link to the
+    // running one, which reports it like any opened link, and exit before it shows a window.
+    #[cfg(windows)]
+    let builder = builder.plugin(tauri_plugin_single_instance::init(|_app, _arguments, _directory| {}));
+    builder
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             let _ = APP.set(app.handle().clone());
             native::init();
+            #[cfg(windows)]
+            {
+                // The installer registers the scheme. Registering again keeps the link test
+                // meaningful if it did not; what it did is kept for the report.
+                let _ = SCHEME_AT_START.set(app.deep_link().is_registered("ntfyshuo").unwrap_or(false));
+                let _ = app.deep_link().register_all();
+            }
             let handle = app.handle().clone();
             app.deep_link().on_open_url(move |event| {
                 let urls: Vec<String> = event.urls().iter().map(ToString::to_string).collect();
+                // A notification's body brings the app forward; its buttons do not
+                if urls.iter().any(|url| url.starts_with("ntfyshuo://notification/") && url.ends_with("/default")) {
+                    if let Some(window) = handle.get_webview_window("main") {
+                        let _ = window.unminimize();
+                        let _ = window.show();
+                        let _ = window.set_focus();
+                    }
+                }
                 let _ = handle.emit("deep-link", urls);
             });
             Ok(())
@@ -264,7 +308,8 @@ fn main() {
             widget_write,
             widget_state,
             update_check,
-            update_install
+            update_install,
+            launch_links
         ])
         .run(tauri::generate_context!())
         .expect("cannot start Ntfy Shuo");
