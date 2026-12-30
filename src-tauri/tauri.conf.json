@@ -30,6 +30,10 @@
       "desktop": {
         "schemes": ["ntfyshuo"]
       }
+    },
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDM5RERGOTc2MDMwQzI4MjIKUldRaUtBd0Rkdm5kT1pHSDlQcW0rTXNaazZSYy9JOUYvcWlBbVhaSWd3OW52R0ord3d1dU9sWDQK",
+      "endpoints": ["https://github.com/k90325248/ntfy-shuo/releases/latest/download/latest.json"]
     }
   }
 }

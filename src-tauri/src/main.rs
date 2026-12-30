@@ -11,6 +11,7 @@ use std::sync::OnceLock;
 use std::time::{SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_deep_link::DeepLinkExt;
+use tauri_plugin_updater::UpdaterExt;
 
 static APP: OnceLock<AppHandle> = OnceLock::new();
 static WRITES: AtomicU64 = AtomicU64::new(0);
@@ -167,6 +168,41 @@ async fn widget_state() -> Value {
     blocking(native::widget_state).await
 }
 
+/// Whether a newer version is published (docs/requirements.md §7: does an update bring back the
+/// security warning).
+#[tauri::command]
+async fn update_check(app: AppHandle) -> Value {
+    let updater = match app.updater() {
+        Ok(updater) => updater,
+        Err(error) => return json!({ "ok": false, "error": error.to_string() }),
+    };
+    match updater.check().await {
+        Ok(Some(update)) => {
+            json!({ "ok": true, "available": true, "current": update.current_version, "version": update.version })
+        }
+        Ok(None) => json!({ "ok": true, "available": false }),
+        Err(error) => json!({ "ok": false, "error": error.to_string() }),
+    }
+}
+
+/// Downloads and installs the newer version, then restarts into it. Returns only on failure.
+#[tauri::command]
+async fn update_install(app: AppHandle) -> Value {
+    let update = match app.updater() {
+        Ok(updater) => updater.check().await,
+        Err(error) => Err(error),
+    };
+    let update = match update {
+        Ok(Some(update)) => update,
+        Ok(None) => return json!({ "ok": false, "error": "no newer version" }),
+        Err(error) => return json!({ "ok": false, "error": error.to_string() }),
+    };
+    match update.download_and_install(|_, _| {}, || {}).await {
+        Ok(()) => app.restart(),
+        Err(error) => json!({ "ok": false, "error": error.to_string() }),
+    }
+}
+
 /// `--self-check` prints what the system says about notifications and widgets and exits, without
 /// opening a window: for checking a build on a machine nobody is sitting at.
 fn self_check() {
@@ -184,6 +220,7 @@ fn main() {
     }
     tauri::Builder::default()
         .plugin(tauri_plugin_deep_link::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             let _ = APP.set(app.handle().clone());
             native::init();
@@ -200,7 +237,9 @@ fn main() {
             notify_authorize,
             notify_test,
             widget_write,
-            widget_state
+            widget_state,
+            update_check,
+            update_install
         ])
         .run(tauri::generate_context!())
         .expect("cannot start Ntfy Shuo");
