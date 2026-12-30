@@ -1,0 +1,39 @@
+{
+  "app": {
+    "name": "Ntfy Shuo",
+    "description": "A desktop client for ntfy. Not affiliated with ntfy."
+  },
+  "window": {
+    "minimize": "Minimize",
+    "maximize": "Maximize",
+    "restore": "Restore",
+    "close": "Close"
+  },
+  "nav": {
+    "messages": "Messages",
+    "settings": "Settings",
+    "backToMessages": "Back to messages"
+  },
+  "sources": {
+    "title": "Sources",
+    "all": "All messages",
+    "unread": "Unread",
+    "starred": "Starred",
+    "servers": "Servers",
+    "noServers": "No servers yet"
+  },
+  "messages": {
+    "listTitle": "Messages",
+    "emptyTitle": "No messages yet",
+    "emptyDescription": "Add a server and subscribe to a topic to start receiving messages.",
+    "detailTitle": "Message",
+    "selectTitle": "No message selected",
+    "selectDescription": "Select a message to read it here."
+  },
+  "settings": {
+    "title": "Settings",
+    "general": "General",
+    "about": "About",
+    "version": "Version"
+  }
+}

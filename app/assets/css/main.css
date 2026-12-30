@@ -1,0 +1,139 @@
+@import 'tailwindcss';
+@import '@nuxt/ui';
+@import '@shuo/ui/css';
+
+/* Shared scrollbar appearance for pages, panels, popovers and form controls. `:where` keeps these as
+   weak as a bare `*`. */
+:where(:root) * {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--ui-text-muted) 40%, transparent) transparent;
+}
+:where(:root) *:focus-within {
+  scrollbar-color: color-mix(in srgb, var(--ui-text-muted) 70%, transparent) transparent;
+}
+@media (hover: hover) {
+  :where(:root) *:hover {
+    scrollbar-color: color-mix(in srgb, var(--ui-text-muted) 70%, transparent) transparent;
+  }
+}
+:where(:root) *::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+:where(:root) *::-webkit-scrollbar-track,
+:where(:root) *::-webkit-scrollbar-corner {
+  background: transparent;
+}
+:where(:root) *::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--ui-text-muted) 40%, transparent);
+  border-radius: 999px;
+}
+:where(:root) *::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--ui-text-muted) 70%, transparent);
+}
+
+/* Colors and layout follow Redmine Shuo (docs/requirements.md §2.2): a blue primary, a sidebar and
+   a title bar, light and dark after the system. */
+@theme static {
+  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+  --color-brand-50: #f0f4fb;
+  --color-brand-100: #e0e8f6;
+  --color-brand-200: #c3d2ef;
+  --color-brand-300: #91aff2;
+  --color-brand-400: #7293d1;
+  --color-brand-500: #567bbf;
+  --color-brand-600: #4568b2;
+  --color-brand-700: #36548f;
+  --color-brand-800: #304775;
+  --color-brand-900: #2d3e60;
+  --color-brand-950: #1c263d;
+}
+:root {
+  --ui-primary: #4568b2;
+  --ui-bg: #ffffff;
+  --ui-bg-muted: #f5f6f8;
+  --ui-bg-elevated: #f0f2f6;
+  --ui-bg-accented: #e6eaf0;
+  --ui-text: #202631;
+  --ui-text-highlighted: #202631;
+  --ui-text-muted: #6b7483;
+  --ui-text-toned: #4e5969;
+  --ui-border: #e1e5eb;
+  --ui-border-muted: #edf0f4;
+  --canvas: #f5f6f8;
+  --sidebar: #fafbfc;
+  --ui-radius: 0.375rem;
+  /* What sits above the page: the desktop title bar. */
+  --shell-top: 42px;
+  /* The headers of the window's columns. */
+  --ui-header-height: 48px;
+  color-scheme: light;
+}
+.dark {
+  --ui-primary: #91aff2;
+  --ui-bg: #222832;
+  --ui-bg-muted: #191d24;
+  --ui-bg-elevated: #2b3340;
+  --ui-bg-accented: #354052;
+  --ui-text: #e7ebf2;
+  --ui-text-highlighted: #e7ebf2;
+  --ui-text-muted: #9aa7bb;
+  --ui-text-toned: #c0c9d7;
+  --ui-border: #343d4b;
+  --ui-border-muted: #2c3440;
+  --canvas: #191d24;
+  --sidebar: #1d222b;
+  color-scheme: dark;
+}
+html,
+body,
+#__nuxt {
+  height: 100%;
+}
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ui-text);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  /* A desktop window, not a document: no rubber-band scrolling of the whole page. */
+  overscroll-behavior: none;
+}
+.desktop-shell {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.titlebar {
+  height: var(--shell-top);
+  flex: 0 0 var(--shell-top);
+  display: flex;
+  align-items: center;
+  background: var(--sidebar);
+  border-bottom: 1px solid var(--ui-border);
+  user-select: none;
+}
+.titlebar-drag {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  align-self: stretch;
+  flex: 1;
+  min-width: 0;
+  padding: 0 16px;
+  font-size: 12px;
+  font-weight: 500;
+}
+/* Room for the window buttons macOS draws over the page; in full screen they are gone. */
+.mac-native:not(.mac-fullscreen) .titlebar-drag {
+  padding-left: 88px;
+}
+.titlebar-separator {
+  color: var(--ui-border);
+}
+.window-controls {
+  height: 100%;
+  display: flex;
+}

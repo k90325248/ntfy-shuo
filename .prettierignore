@@ -1,0 +1,8 @@
+pnpm-lock.yaml
+.nuxt/
+.output/
+dist/
+src-tauri/target/
+src-tauri/gen/
+# Documents keep the layout they were written in (compact tables).
+*.md

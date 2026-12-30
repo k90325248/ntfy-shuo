@@ -1,0 +1,39 @@
+{
+  "app": {
+    "name": "Ntfy Shuo",
+    "description": "ntfy 的桌面客戶端，與 ntfy 官方無關。"
+  },
+  "window": {
+    "minimize": "最小化",
+    "maximize": "最大化",
+    "restore": "還原視窗",
+    "close": "關閉視窗"
+  },
+  "nav": {
+    "messages": "訊息",
+    "settings": "設定",
+    "backToMessages": "回到訊息"
+  },
+  "sources": {
+    "title": "來源",
+    "all": "全部訊息",
+    "unread": "未讀",
+    "starred": "星號",
+    "servers": "伺服器",
+    "noServers": "還沒有伺服器"
+  },
+  "messages": {
+    "listTitle": "訊息",
+    "emptyTitle": "還沒有訊息",
+    "emptyDescription": "加入伺服器並訂閱主題後，就會開始收到訊息。",
+    "detailTitle": "訊息內容",
+    "selectTitle": "尚未選擇訊息",
+    "selectDescription": "選一則訊息，內容會顯示在這裡。"
+  },
+  "settings": {
+    "title": "設定",
+    "general": "一般",
+    "about": "關於",
+    "version": "版本"
+  }
+}
