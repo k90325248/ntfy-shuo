@@ -9,7 +9,10 @@
 - **macOS**：`Ntfy-Shuo_<版本>_darwin-aarch64.dmg`，用專案的自簽憑證「Ntfy Shuo」簽章。
 - **Windows**：`Ntfy-Shuo_<版本>_windows-x86_64-setup.exe`，沒有簽章。
 
-要測更新，先裝舊一版，再在 App 裡更新到最新版。
+目前有兩版，內容相同，只有版本號不同：
+
+- [0.0.1](https://github.com/k90325248/ntfy-shuo/releases/tag/v0.0.1)：先裝這一版。
+- [0.0.2](https://github.com/k90325248/ntfy-shuo/releases/tag/v0.0.2)：在 App 裡按「檢查更新」會更新到這一版。
 
 ## 檢查清單
 
@@ -72,3 +75,60 @@
 - 用沒有被信任的自簽憑證可以簽章，`codesign --verify` 也通過。
 - 簽出來的身分是「識別碼加上憑證的雜湊」，每次建置都相同。臨時簽章的身分則是每次建置都不同。
 - 開發者的 Mac 沒有匯入也沒有信任這張憑證，所以它和其他使用者的 Mac 處於相同狀態。
+
+### 第 2 輪：GitHub Actions 建置，自簽憑證（2026-12-30）
+
+- **建置**：macOS（Apple Silicon）和 Windows（x64）都建置成功，發布了 0.0.1 和 0.0.2。更新用的固定網址 `releases/latest/download/latest.json` 回報 0.0.2。
+- **簽章**：macOS 版的簽章者是 `Ntfy Shuo`，小工具帶有沙盒和讀取資料夾的權限。Windows 版沒有簽章。
+- **檢查的機器**：GitHub 的 macOS 15.8.3 和 macOS 26.7.3，兩台都沒看過這張憑證。
+
+#### 沒看過憑證的 Mac
+
+| 項目 | macOS 15.8.3 | macOS 26.7.3 |
+| --- | --- | --- |
+| 簽章驗證（`codesign --verify`） | 通過 | 通過 |
+| Gatekeeper 評估（`spctl`） | 拒絕，符合預期 | 拒絕，符合預期 |
+| App 啟動 | 可以 | 可以 |
+| 系統註冊小工具 | 有 | 有 |
+| 小工具出現在小工具清單 | 有，兩種尺寸 | 有，兩種尺寸 |
+
+小工具清單的畫面：
+
+![macOS 15 的小工具清單](images/widget-gallery-macos-15.png)
+
+![macOS 26 的小工具清單](images/widget-gallery-macos-26.png)
+
+這一輪的限制：
+
+- 安裝檔是腳本下載的，沒有隔離標記，所以「強制打開」這一關沒有測到。
+- 沒有人操作畫面，通知權限停在「尚未詢問」，通知沒有測到。
+- 小工具只確認到出現在清單，沒有放到桌面，也沒有確認資料更新。
+
+#### 小工具服務的一行訊息
+
+系統的小工具服務（`chronod`）在 App 安裝後記下這一行：
+
+```text
+Requested to add extension, but purging instead because we shouldn't cache it
+```
+
+它看起來像是拒絕，實際上不是：
+
+- 同一份 App 換成三種簽章（未受信任的自簽、臨時簽章、信任憑證後的自簽），這一行都出現。
+- 出現這一行的同一台機器上，小工具清單照樣列出小工具。
+
+所以這一行和簽章無關，也不代表小工具被擋下。
+
+做這個實驗的腳本在 `probe/widget` 分支的 `scripts/release/probe-widget.sh`。GitHub 的 macOS 機器預設停用通知中心，腳本要先啟動它，小工具清單才打得開。
+
+#### 還沒回答的題目
+
+| 題目 | 狀態 |
+| --- | --- |
+| 下載的自簽版能不能用「強制打開」打開（macOS 27） | 待人工測試 |
+| 下載的自簽版，通知的按鈕和圖片 | 待人工測試 |
+| 下載的自簽版，小工具放上桌面後的資料更新 | 待人工測試 |
+| 更新後安全警告會不會再出現、通知權限和小工具還在不在 | 待人工測試（0.0.1 更新到 0.0.2） |
+| Windows 的通知、圖片、按鈕 | 待人工測試 |
+| Windows 通知中心裡的舊通知點了有沒有反應 | 待人工測試 |
+| Windows 更新時 SmartScreen 會不會再出現 | 待人工測試 |
