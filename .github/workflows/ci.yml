@@ -41,7 +41,11 @@ jobs:
       - name: Check formatting (every crate)
         run: cargo fmt --all --check
       - run: cargo clippy -p ntfy-shuo-core --all-targets -- -D warnings
-      - run: cargo test -p ntfy-shuo-core
+      # The tests marked as ignored need a ntfy server; here they get a real one, in Docker.
+      - name: Start a ntfy server
+        working-directory: .
+        run: scripts/ntfy-test-server.sh start
+      - run: cargo test -p ntfy-shuo-core -- --include-ignored
 
   # The app on both systems: built as it is released, then tested and linted there, since the
   # shell has code of its own for each.

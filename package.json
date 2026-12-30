@@ -15,6 +15,9 @@
     "lint": "pnpm run lint:eslint && pnpm run lint:prettier && pnpm run typecheck",
     "format": "prettier --write .",
     "test": "node --test \"tests/**/*.test.ts\"",
+    "test:core": "cargo test --manifest-path src-tauri/Cargo.toml -p ntfy-shuo-core -- --include-ignored",
+    "ntfy:start": "bash scripts/ntfy-test-server.sh start",
+    "ntfy:stop": "bash scripts/ntfy-test-server.sh stop",
     "tauri": "tauri"
   },
   "dependencies": {
