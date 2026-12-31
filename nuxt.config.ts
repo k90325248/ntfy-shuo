@@ -14,7 +14,7 @@ export default defineNuxtConfig({
   colorMode: { preference: 'system', fallback: 'light' },
   // No web fonts: the app only connects to the user's servers, GitHub and what messages link to (§4.2).
   ui: { fonts: false },
-  runtimeConfig: { public: { appVersion: packageJson.version } },
+  runtimeConfig: { public: { appVersion: packageJson.version, repository: 'k90325248/ntfy-shuo' } },
   // Avoids "EMFILE: too many open files" from watching the Rust build directory.
   ignore: ['**/src-tauri/**'],
 
@@ -65,8 +65,17 @@ export default defineNuxtConfig({
     provider: 'none',
     clientBundle: {
       scan: true,
-      // Named only in .ts files, which the scan skips.
-      icons: ['lucide:inbox', 'lucide:mail', 'lucide:star', 'lucide:settings-2', 'lucide:info']
+      // What the scan does not find: the icons named only in .ts files, and the ones Nuxt UI and
+      // Shuo UI use by themselves (a dialog's close button, a menu's check mark and the like).
+      icons: [
+        ...['inbox', 'mail', 'star', 'circle-alert', 'triangle-alert', 'info', 'copy-check', 'circle-check'],
+        ...['arrow-down', 'arrow-left', 'arrow-right', 'arrow-up', 'arrow-up-right', 'calendar', 'check'],
+        ...['chevron-down', 'chevron-left', 'chevron-right', 'chevron-up', 'chevrons-left', 'chevrons-right'],
+        ...['circle-x', 'clock', 'copy', 'download', 'ellipsis', 'eye', 'eye-off', 'file', 'folder', 'folder-open'],
+        ...['grip-vertical', 'hash', 'lightbulb', 'list', 'loader-circle', 'menu', 'minus', 'monitor', 'moon'],
+        ...['panel-left-close', 'panel-left-open', 'paperclip', 'pencil', 'plus', 'rotate-ccw', 'search'],
+        ...['square', 'sun', 'terminal', 'trash', 'upload', 'x', 'refresh-cw']
+      ].map((name) => `lucide:${name}`)
     }
   }
 });

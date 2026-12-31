@@ -32,6 +32,28 @@
   background: color-mix(in srgb, var(--ui-text-muted) 70%, transparent);
 }
 
+/* The app's own words (labels, buttons, headings) are not text to select: a drag over them selects
+   nothing, and a right click, which on macOS selects the word under it, leaves them alone. What the
+   user may want to copy stays selectable: what is typed, a message, the notes of a version, an
+   address, what went wrong. Selected text gets "copy" on a right click (plugins/context-menu.client.ts). */
+body {
+  -webkit-user-select: none;
+  user-select: none;
+}
+input,
+textarea,
+[contenteditable],
+.selectable,
+[data-slot='description'] {
+  -webkit-user-select: text;
+  user-select: text;
+}
+/* A button among such text is still a button. */
+.selectable :is(button, [role='button']) {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
 /* Colors and layout follow Redmine Shuo (docs/requirements.md §2.2): a blue primary, a sidebar and
    a title bar, light and dark after the system. */
 @theme static {
@@ -100,40 +122,291 @@ body {
   /* A desktop window, not a document: no rubber-band scrolling of the whole page. */
   overscroll-behavior: none;
 }
-.desktop-shell {
-  height: 100dvh;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-.titlebar {
-  height: var(--shell-top);
-  flex: 0 0 var(--shell-top);
-  display: flex;
-  align-items: center;
-  background: var(--sidebar);
-  border-bottom: 1px solid var(--ui-border);
-  user-select: none;
-}
-.titlebar-drag {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  align-self: stretch;
-  flex: 1;
-  min-width: 0;
-  padding: 0 16px;
-  font-size: 12px;
-  font-weight: 500;
-}
-/* Room for the window buttons macOS draws over the page; in full screen they are gone. */
-.mac-native:not(.mac-fullscreen) .titlebar-drag {
-  padding-left: 88px;
-}
-.titlebar-separator {
-  color: var(--ui-border);
-}
-.window-controls {
-  height: 100%;
-  display: flex;
+/* The app's own pieces. They are in the components layer so that a utility class on the same
+   element still has the last word: outside any layer these rules would beat every utility, and a
+   row's own indent or a "show on hover" would silently do nothing. */
+@layer components {
+  .desktop-shell {
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .titlebar {
+    height: var(--shell-top);
+    flex: 0 0 var(--shell-top);
+    display: flex;
+    align-items: center;
+    background: var(--sidebar);
+    border-bottom: 1px solid var(--ui-border);
+    user-select: none;
+  }
+  /* Back and forward, at the start of the bar. */
+  .titlebar-navigation {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding-inline-start: 8px;
+  }
+  .titlebar-drag {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    align-self: stretch;
+    flex: 1;
+    min-width: 0;
+    padding: 0 16px;
+    font-size: 12px;
+    font-weight: 500;
+  }
+  .titlebar-navigation + .titlebar-drag {
+    padding-inline-start: 10px;
+  }
+  /* Room for the window buttons macOS draws over the page; in full screen they are gone. */
+  .mac-native:not(.mac-fullscreen) > :first-child {
+    padding-left: 88px;
+  }
+  .mac-native:not(.mac-fullscreen) > .titlebar-navigation {
+    padding-left: 82px;
+  }
+  .titlebar-separator {
+    color: var(--ui-border);
+  }
+  .window-controls {
+    height: 100%;
+    display: flex;
+  }
+
+  /* A row of the left column: a place messages come from. */
+  .source-row {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: 8px;
+    border-radius: var(--ui-radius);
+    padding: 6px 10px;
+    text-align: start;
+    font-size: 14px;
+    color: var(--ui-text-toned);
+  }
+  .source-row:hover {
+    background: color-mix(in srgb, var(--ui-bg-accented) 55%, transparent);
+  }
+  /* The row whose menu a right click has opened. */
+  .source-item[data-state='open'] > .source-row:not([aria-current]) {
+    background: color-mix(in srgb, var(--ui-bg-accented) 55%, transparent);
+  }
+  .source-row:is([aria-current='true'], [aria-current='page']) {
+    background: var(--ui-bg-accented);
+    color: var(--ui-text-highlighted);
+  }
+  .source-row:focus-visible,
+  .message-row:focus-visible,
+  .release-row:focus-visible {
+    outline: 2px solid var(--ui-primary);
+    outline-offset: -2px;
+  }
+  /* How many unread messages wait there. */
+  .source-count {
+    margin-inline-start: auto;
+    flex-shrink: 0;
+    border-radius: 999px;
+    background: var(--ui-primary);
+    padding: 0 7px;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 18px;
+    color: var(--ui-bg);
+  }
+  /* A server or a topic, with what can be done to it. The tools show while the pointer is on the
+     row, the keyboard is in them or their menu is open. The row then makes room for them: its name
+     is cut short instead of running under them, and its count gives way. */
+  .source-item {
+    position: relative;
+    --source-tools-room: 32px;
+  }
+  /* Two tools instead of one. */
+  .source-item.is-server {
+    --source-tools-room: 56px;
+  }
+  .source-tools {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 4px;
+    display: flex;
+    align-items: center;
+    opacity: 0;
+  }
+  .source-item:is(:hover, :has(.source-tools:focus-within), :has(.source-tools [data-state='open'])) {
+    & .source-tools {
+      opacity: 1;
+    }
+    & .source-row {
+      padding-inline-end: var(--source-tools-room);
+    }
+    & .source-count {
+      opacity: 0;
+    }
+  }
+
+  /* A row of the message list. */
+  .message-row {
+    display: flex;
+    width: 100%;
+    gap: 10px;
+    border-bottom: 1px solid var(--ui-border-muted);
+    padding: 10px 14px;
+    text-align: start;
+    font-size: 14px;
+    /* Rows far off screen are not laid out until they are scrolled to. */
+    content-visibility: auto;
+    contain-intrinsic-size: auto 76px;
+  }
+  /* The row the pointer is on, and the row whose menu is open. */
+  .message-row:is(:hover, [data-menu]) {
+    background: var(--ui-bg-muted);
+  }
+  .message-row[aria-selected='true'] {
+    background: var(--ui-bg-elevated);
+  }
+  /* A note among the rows: messages from this stretch of time may be missing. */
+  .gap-row {
+    display: flex;
+    gap: 8px;
+    border-bottom: 1px dashed var(--ui-border-accented);
+    background: var(--ui-bg-muted);
+    padding: 8px 14px;
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--ui-text-muted);
+  }
+
+  /* A row of a block in the settings (components/SettingsSection.vue): a setting with its control,
+     or whatever else the block has to say. */
+  .setting-row {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    padding: 16px 20px;
+  }
+  label.setting-row {
+    cursor: pointer;
+  }
+  .settings-block {
+    padding: 16px 20px;
+  }
+  /* A version in the list of the published ones (components/ReleaseHistory.vue). */
+  .release-row {
+    display: flex;
+    width: 100%;
+    flex-direction: column;
+    gap: 2px;
+    border-radius: var(--ui-radius);
+    padding: 8px 10px;
+    text-align: start;
+    font-size: 14px;
+    color: var(--ui-text-toned);
+  }
+  .release-row:hover {
+    background: color-mix(in srgb, var(--ui-bg-accented) 55%, transparent);
+  }
+  .release-row[aria-current='true'] {
+    background: var(--ui-bg-accented);
+    color: var(--ui-text-highlighted);
+  }
+  /* The text of a message written in Markdown (components/MessageBody.vue). */
+  .message-markdown {
+    overflow-wrap: anywhere;
+  }
+  .message-markdown > :first-child {
+    margin-top: 0;
+  }
+  .message-markdown > :last-child {
+    margin-bottom: 0;
+  }
+  .message-markdown :is(p, ul, ol, pre, blockquote, table, hr) {
+    margin: 0.75em 0;
+  }
+  .message-markdown :is(h1, h2, h3, h4, h5, h6) {
+    margin: 1.2em 0 0.5em;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--ui-text-highlighted);
+  }
+  .message-markdown h1 {
+    font-size: 1.35em;
+  }
+  .message-markdown h2 {
+    font-size: 1.2em;
+  }
+  .message-markdown h3 {
+    font-size: 1.08em;
+  }
+  .message-markdown :is(ul, ol) {
+    padding-inline-start: 1.5em;
+  }
+  .message-markdown ul {
+    list-style: disc;
+  }
+  .message-markdown ol {
+    list-style: decimal;
+  }
+  .message-markdown li {
+    margin: 0.2em 0;
+  }
+  .message-markdown a,
+  .message-markdown a:visited {
+    color: var(--ui-primary);
+  }
+  .message-markdown a:hover {
+    text-decoration: underline;
+  }
+  .message-markdown :is(code, pre) {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.9em;
+  }
+  .message-markdown code {
+    border-radius: 4px;
+    background: var(--ui-bg-elevated);
+    padding: 0.1em 0.35em;
+  }
+  .message-markdown pre {
+    overflow-x: auto;
+    border-radius: var(--ui-radius);
+    background: var(--ui-bg-elevated);
+    padding: 0.75em 1em;
+    overflow-wrap: normal;
+  }
+  .message-markdown pre code {
+    background: none;
+    padding: 0;
+  }
+  .message-markdown blockquote {
+    border-inline-start: 3px solid var(--ui-border);
+    padding-inline-start: 1em;
+    color: var(--ui-text-toned);
+  }
+  .message-markdown hr {
+    border: 0;
+    border-top: 1px solid var(--ui-border);
+  }
+  .message-markdown img {
+    max-width: 100%;
+    max-height: 480px;
+    border-radius: var(--ui-radius);
+  }
+  .message-markdown table {
+    display: block;
+    overflow-x: auto;
+    border-collapse: collapse;
+  }
+  .message-markdown :is(th, td) {
+    border: 1px solid var(--ui-border);
+    padding: 0.35em 0.75em;
+    text-align: start;
+  }
+  .message-markdown th {
+    background: var(--ui-bg-muted);
+    font-weight: 600;
+  }
 }

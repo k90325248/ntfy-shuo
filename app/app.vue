@@ -9,8 +9,10 @@ useHead({ htmlAttrs: { lang: locale } });
 
 <template>
   <UApp :locale="uiLocale">
-    <NuxtLayout>
-      <NuxtPage />
-    </NuxtLayout>
+    <DesktopShell>
+      <NuxtLayout>
+        <NuxtPage />
+      </NuxtLayout>
+    </DesktopShell>
   </UApp>
 </template>

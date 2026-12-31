@@ -12,28 +12,369 @@
   "nav": {
     "messages": "訊息",
     "settings": "設定",
-    "backToMessages": "回到訊息"
+    "welcome": "開始使用",
+    "back": "上一頁",
+    "forward": "下一頁",
+    "history": "上一頁和下一頁"
+  },
+  "common": {
+    "cancel": "取消",
+    "more": "更多",
+    "next": "下一步"
+  },
+  "startup": {
+    "failedTitle": "Ntfy Shuo 無法啟動"
+  },
+  "errors": {
+    "unknown": "發生未預期的錯誤",
+    "noBackend": "頁面不是在 App 裡執行",
+    "unreachable": "連不上伺服器",
+    "certificate": "伺服器的憑證不受信任",
+    "unauthorized": "帳號、密碼或 token 不正確",
+    "forbidden": "伺服器不允許這個帳號這樣做",
+    "rateLimited": "伺服器要求稍後再試",
+    "serverError": "伺服器回報錯誤",
+    "notNtfy": "這個網址上的不是 ntfy 伺服器",
+    "storage": "資料無法讀寫",
+    "tooNew": "資料是較新版本的 Ntfy Shuo 建立的，請更新 App",
+    "duplicate": "已經有了",
+    "notFound": "找不到這個項目",
+    "invalidTopic": "主題名稱不正確",
+    "tooManyTopics": "這台伺服器的訂閱數已達上限",
+    "invalidAddress": "網址不正確",
+    "alreadyAdded": "這台伺服器已經加入過了",
+    "tokensUnsupported": "伺服器不提供 access token",
+    "secrets": "登入資訊無法存到這台電腦",
+    "expired": "伺服器上已經沒有這個檔案",
+    "tooLarge": "檔案太大",
+    "notAnImage": "這個網址不是圖片",
+    "refused": "對方伺服器拒絕了請求",
+    "timeout": "對方伺服器沒有在時間內回應",
+    "invalidRequest": "這個請求無法送出",
+    "notOpenable": "只會開啟網頁和信箱連結",
+    "notOpened": "系統無法開啟",
+    "notCopied": "無法複製到剪貼簿",
+    "disabled": "外部圖片已在設定中關閉",
+    "linkTitle": "無法開啟連結",
+    "notificationsUnavailable": "這份 App 無法顯示系統通知",
+    "notificationsDenied": "通知已在系統設定中關閉",
+    "notificationFailed": "系統沒有顯示這則通知",
+    "autostart": "自動啟動的設定沒有變更",
+    "autostartUnavailable": "開發中的版本不能設定自動啟動",
+    "update": "更新失敗",
+    "updateUnavailable": "開發中的版本不能更新。"
+  },
+  "connection": {
+    "idle": "沒有訂閱",
+    "connecting": "連線中",
+    "connected": "已連線",
+    "problem": {
+      "unreachable": "連不上，正在重試",
+      "certificate": "憑證不受信任",
+      "unauthorized": "需要重新登入",
+      "forbidden": "伺服器拒絕存取",
+      "rateLimited": "伺服器要求稍後再試",
+      "serverError": "伺服器回報錯誤",
+      "notNtfy": "不是 ntfy 伺服器",
+      "storage": "資料無法寫入"
+    }
+  },
+  "tray": {
+    "open": "開啟 Ntfy Shuo",
+    "settings": "設定…",
+    "quit": "結束 Ntfy Shuo",
+    "unread": "{count} 則未讀",
+    "down": "連線中斷",
+    "downSome": "{count} 台伺服器連線中斷"
+  },
+  "priority": {
+    "1": "最低",
+    "2": "低",
+    "3": "一般",
+    "4": "高",
+    "5": "緊急"
   },
   "sources": {
     "title": "來源",
     "all": "全部訊息",
     "unread": "未讀",
     "starred": "星號",
-    "servers": "伺服器",
-    "noServers": "還沒有伺服器"
+    "noServers": "還沒有伺服器",
+    "noTopics": "還沒有訂閱"
+  },
+  "servers": {
+    "add": "加入伺服器",
+    "addTitle": "加入伺服器",
+    "addDescription": "可以用 ntfy.sh，也可以填自己架設的伺服器。",
+    "address": "伺服器網址",
+    "method": "登入方式",
+    "methodAnonymous": "不登入",
+    "methodPassword": "帳號密碼",
+    "methodToken": "Access token",
+    "username": "帳號",
+    "password": "密碼",
+    "passwordHelp": "密碼只用來向伺服器換一組 access token，不會存下來。",
+    "token": "Access token",
+    "tokenHelp": "在 ntfy 的帳號頁面建立。這組 token 由你自己管理，App 不會延長或撤銷它。",
+    "unencryptedTitle": "連線沒有加密",
+    "unencryptedDescription": "使用 http:// 時，密碼、token 和訊息內容在網路上可能被看到。",
+    "keepPasswordTitle": "這台伺服器不提供 access token",
+    "keepPasswordDescription": "要登入的話，只能把密碼存在這台電腦上。",
+    "keepPassword": "存下密碼並登入",
+    "signIn": "登入",
+    "signInTitle": "變更 {server} 的登入方式",
+    "signInDescription": "新的登入方式通過伺服器確認後才會取代原本的。",
+    "signInAgain": "重新登入",
+    "changeSignIn": "變更登入方式",
+    "remove": "移除伺服器",
+    "removeTitle": "要移除 {server} 嗎？",
+    "removeDescription": "它的 {topics} 個訂閱和所有訊息會一併刪除，加了星號的也一樣。",
+    "removeDescriptionRevoking": "它的 {topics} 個訂閱和所有訊息會一併刪除，加了星號的也一樣。App 向伺服器取得的 access token 也會撤銷。",
+    "removeFailed": "伺服器沒有移除",
+    "tokenNotRevokedTitle": "Access token 沒有撤銷成功",
+    "tokenNotRevokedDescription": "伺服器已經移除，但沒能通知它撤銷這台電腦的 token。這組 token 到期前仍然有效，可以到 ntfy 的帳號頁面手動刪除。",
+    "signedInAs": {
+      "none": "沒有登入",
+      "token": "以 {username} 登入，使用你提供的 access token",
+      "tokenUnnamed": "使用你提供的 access token 登入",
+      "basic": "以 {username} 登入，密碼存在這台電腦",
+      "issued": "以 {username} 登入",
+      "issuedUntil": "以 {username} 登入，access token 在 {date} 到期，App 執行時會自動延長"
+    }
+  },
+  "subscriptions": {
+    "add": "新增訂閱",
+    "addTitle": "新增訂閱",
+    "addDescription": "伺服器上還留著的舊訊息會一起抓進來，不會跳通知。",
+    "server": "伺服器",
+    "topic": "主題",
+    "topicHelp": "英文字母、數字、底線和連字號，最多 64 個字。",
+    "topicInvalid": "主題只能用英文字母、數字、底線和連字號，最多 64 個字",
+    "duplicate": "已經訂閱這個主題了",
+    "forbidden": "伺服器不允許這個帳號讀取這個主題",
+    "forbiddenShort": "無法讀取",
+    "unread": "{count} 則未讀",
+    "clear": "清空訊息",
+    "clearTitle": "要清空 {topic} 的訊息嗎？",
+    "clearDescription": "這個訂閱的所有訊息都會刪除，加了星號的也一樣。",
+    "clearFailed": "訊息沒有清空",
+    "remove": "取消訂閱",
+    "removeTitle": "要取消訂閱 {topic} 嗎？",
+    "removeDescription": "它的所有訊息會一併刪除，加了星號的也一樣。",
+    "removeFailed": "訂閱沒有取消"
+  },
+  "filters": {
+    "title": "篩選",
+    "priority": "優先級",
+    "anyPriority": "不限",
+    "priorityAtLeast": "{priority}以上",
+    "time": "時間",
+    "range": {
+      "any": "不限",
+      "today": "今天",
+      "week": "最近 7 天",
+      "month": "最近 30 天"
+    },
+    "reset": "清除篩選"
   },
   "messages": {
-    "listTitle": "訊息",
-    "emptyTitle": "還沒有訊息",
-    "emptyDescription": "加入伺服器並訂閱主題後，就會開始收到訊息。",
-    "detailTitle": "訊息內容",
+    "search": "搜尋標題、內容和標籤",
+    "clearSearch": "清除搜尋",
+    "markAllRead": "全部標為已讀",
+    "markAllReadFailed": "沒有標為已讀",
+    "end": "沒有更早的訊息了",
+    "gap": "{from} 到 {to} 之間沒有連上 {server}，這段期間可能有訊息沒收到。",
     "selectTitle": "尚未選擇訊息",
-    "selectDescription": "選一則訊息，內容會顯示在這裡。"
+    "selectDescription": "選一則訊息，內容會顯示在這裡。",
+    "star": "加上星號",
+    "unstar": "移除星號",
+    "markRead": "標為已讀",
+    "markUnread": "標為未讀",
+    "copy": "複製內容",
+    "copied": "已複製",
+    "copyFailed": "沒有複製",
+    "delete": "刪除",
+    "deleteFailed": "訊息沒有刪除",
+    "changeFailed": "沒有變更",
+    "openLink": "開啟連結",
+    "actions": {
+      "copyHint": "複製到剪貼簿",
+      "httpDone": "「{label}」已送出",
+      "httpStatus": "對方回應 {status}",
+      "failed": "「{label}」沒有成功"
+    },
+    "empty": {
+      "failed": {
+        "title": "訊息讀不出來",
+        "description": "請重新啟動 App。"
+      },
+      "nothingFound": {
+        "title": "找不到符合的訊息",
+        "description": "換個關鍵字，或放寬篩選條件。"
+      },
+      "noServers": {
+        "title": "先加入一台伺服器",
+        "description": "加入伺服器並訂閱主題後，就會開始收到訊息。"
+      },
+      "noTopics": {
+        "title": "還沒有訂閱",
+        "description": "訂閱主題後，就會開始收到訊息。"
+      },
+      "noMessages": {
+        "title": "這裡還沒有訊息",
+        "description": "新訊息一到就會出現在這裡。"
+      }
+    },
+    "copyLink": "複製連結"
+  },
+  "attachment": {
+    "download": "下載",
+    "downloadFailed": "附件沒有下載",
+    "open": "開啟",
+    "openFailed": "附件沒有開啟",
+    "reveal": {
+      "macos": "在 Finder 中顯示",
+      "windows": "在檔案總管中顯示"
+    },
+    "revealedInstead": "這種檔案可能會執行程式，所以只在資料夾中標示出來",
+    "state": {
+      "downloaded": "已下載",
+      "downloading": "下載中",
+      "remote": "還在伺服器上",
+      "expired": "伺服器已經刪除"
+    }
+  },
+  "notifications": {
+    "title": "系統通知",
+    "description": "新訊息到達時，在螢幕角落和通知中心顯示。",
+    "status": {
+      "checking": "正在確認",
+      "allowed": "已允許",
+      "notAsked": "尚未允許",
+      "denied": "已關閉",
+      "unavailable": "無法使用"
+    },
+    "hint": {
+      "notAsked": "macOS 要先得到你的同意，App 才能顯示通知。",
+      "denied": "這台電腦的設定不讓 Ntfy Shuo 顯示通知。訊息仍然會收進歷史。",
+      "unavailable": "開發中的版本不是安裝好的 App，系統不會顯示它的通知。"
+    },
+    "allow": "允許通知",
+    "openSettings": "開啟系統設定",
+    "sendTest": "傳送測試通知",
+    "testSent": "測試通知已送出",
+    "testFailed": "測試通知沒有送出",
+    "test": {
+      "title": "測試通知",
+      "body": "看得到這則通知，代表 Ntfy Shuo 的通知可以正常顯示。"
+    },
+    "disconnectNotice": "斷線時通知",
+    "disconnectNoticeDescription": "伺服器連不上超過 5 分鐘時，發一則通知。",
+    "disconnected": {
+      "title": "{server} 連線中斷",
+      "body": "{problem}。這個狀況已經持續超過 5 分鐘，恢復之前收不到這台伺服器的訊息。"
+    }
+  },
+  "welcome": {
+    "title": "歡迎使用 Ntfy Shuo",
+    "description": "四個步驟，開始接收 ntfy 的訊息。",
+    "skip": "略過",
+    "steps": {
+      "server": {
+        "title": "伺服器",
+        "description": "加入要接收訊息的 ntfy 伺服器。可以用 ntfy.sh，或換成自己架設的位址。需要登入的話，之後也能在設定裡補上。"
+      },
+      "topic": {
+        "title": "主題",
+        "description": "訂閱 {server} 上的一個主題，之後可以再訂閱更多。"
+      },
+      "notifications": {
+        "title": "通知",
+        "description": "允許 Ntfy Shuo 顯示通知，再發一則測試通知，確認看得到。"
+      },
+      "background": {
+        "title": "常駐",
+        "description": "Ntfy Shuo 要一直開著，才收得到訊息。"
+      }
+    },
+    "finish": "開始使用"
+  },
+  "updates": {
+    "title": "更新",
+    "description": "啟動時和每 6 小時會自動檢查一次。有新版本時只會提醒，按下「下載並安裝」才會更新。",
+    "upToDate": "已經是最新版本",
+    "available": "有新版本 {version}",
+    "checking": "正在檢查…",
+    "downloading": "正在下載 {version}…",
+    "downloadingPercent": "正在下載 {version}（{percent}%）",
+    "installing": "正在安裝，完成後會自動重新啟動…",
+    "notChecked": "還沒檢查過",
+    "lastChecked": "上次檢查：{time}",
+    "check": "檢查更新",
+    "install": "下載並安裝",
+    "releaseNotes": "版本說明",
+    "unsupported": "開發中的版本不會檢查更新。",
+    "failed": "更新沒有完成",
+    "badge": "有新版本",
+    "notification": {
+      "title": "Ntfy Shuo {version} 可以更新了",
+      "body": "按這裡查看。確認之後才會下載安裝。"
+    },
+    "status": "狀態"
   },
   "settings": {
     "title": "設定",
+    "description": "管理伺服器和訂閱，調整通知和這個 App 的行為。",
+    "servers": "伺服器",
+    "subscriptions": "訂閱",
+    "subscriptionsNeedServer": "先加入伺服器，才能訂閱主題。",
+    "notifications": "通知",
     "general": "一般",
     "about": "關於",
-    "version": "版本"
+    "version": "版本",
+    "autostart": "登入時自動啟動",
+    "autostartDescription": "登入這台電腦時在背景啟動，不開視窗，直接開始接收訊息。",
+    "autostartUnavailable": "開發中的版本不能設定。",
+    "background": {
+      "macos": "關掉視窗後，Ntfy Shuo 會留在選單列繼續接收訊息。要完全結束，請在選單列的圖示上按右鍵，選「結束 Ntfy Shuo」。",
+      "windows": "關掉視窗後，Ntfy Shuo 會留在系統匣繼續接收訊息。要完全結束，請在系統匣的圖示上按右鍵，選「結束 Ntfy Shuo」。"
+    },
+    "retention": "訊息保留期限",
+    "retentionDescription": "超過期限的訊息會自動刪除，加了星號的不會。",
+    "retentionDays": "{days} 天",
+    "retentionForever": "永久",
+    "retentionShorterTitle": "要改成只保留 {days} 天嗎？",
+    "retentionShorterDescription": "超過 {days} 天的訊息會立刻刪除，加了星號的不會。",
+    "retentionShorterConfirm": "變更並刪除",
+    "externalImages": "載入外部圖片",
+    "externalImagesDescription": "訊息圖示和 Markdown 裡的圖片。載入時，圖片所在的伺服器會看到這台電腦的 IP。",
+    "saveFailed": "設定沒有儲存",
+    "sections": {
+      "startup": "啟動與背景",
+      "messages": "訊息",
+      "connection": "連線"
+    }
+  },
+  "releases": {
+    "title": "版本紀錄",
+    "description": "已經發布的版本和說明，從 GitHub 讀取。",
+    "versions": "版本清單",
+    "current": "目前版本",
+    "refresh": "重新整理",
+    "publishedOn": "{date} 發布",
+    "openOnGitHub": "在 GitHub 上看",
+    "notesOf": "{version} 的說明",
+    "noNotes": "這個版本沒有說明。",
+    "unlisted": "GitHub 上沒有這個版本：可能還沒發布，或已經撤下。",
+    "notRead": "還沒讀到版本紀錄。",
+    "loading": "正在讀取…",
+    "unreachable": "讀不到 GitHub",
+    "stale": "讀不到 GitHub，顯示的是 {time} 讀到的"
+  },
+  "edit": {
+    "cut": "剪下",
+    "copy": "複製",
+    "paste": "貼上",
+    "selectAll": "全選"
   }
 }

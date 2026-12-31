@@ -4,30 +4,117 @@ const route = useRoute();
 const { native, platform, maximized, fullscreen, action } = useDesktop();
 const macNative = computed(() => native.value && platform.value === 'macos');
 const inSettings = computed(() => route.path.startsWith('/settings'));
-const pageTitle = computed(() => (inSettings.value ? t('nav.settings') : t('nav.messages')));
+/** The first-run guide: there is nowhere else to go until it is done or skipped. */
+const inGuide = computed(() => route.path.startsWith('/welcome'));
+const { status: update } = useUpdates();
+const pages = useNavigationHistory();
+const pageTitle = computed(() =>
+  inGuide.value ? t('nav.welcome') : inSettings.value ? t('nav.settings') : t('nav.messages')
+);
+
+/**
+ * The backdrop of a dialog lies over the title bar, which still has to move the window. A press on
+ * the backdrop there closes nothing, and the backdrop is a drag region itself for that press: that is
+ * what Tauri's own listener on `document` looks for. On Windows the window's buttons, which are part
+ * of the bar, work through the backdrop as well. Back, forward and the button for a newer version do
+ * not: they lead away from the page the dialog belongs to.
+ */
+const bar = useTemplateRef<HTMLElement>('bar');
+/** The window button a press began on, until the click that ends it. */
+let pressedButton: HTMLElement | undefined;
+const isOver = (element: Element, { clientX, clientY }: MouseEvent) => {
+  const box = element.getBoundingClientRect();
+  return clientX >= box.left && clientX < box.right && clientY >= box.top && clientY < box.bottom;
+};
+const backdropOf = ({ target }: Event) =>
+  native.value && target instanceof HTMLElement && target.dataset.slot === 'overlay' ? target : null;
+const onCoveredBar = (event: MouseEvent) => !!bar.value && !!backdropOf(event) && isOver(bar.value, event);
+const windowButtonAt = (event: MouseEvent) =>
+  [...(bar.value?.querySelectorAll<HTMLElement>('.window-controls button') ?? [])].find((button) =>
+    isOver(button, event)
+  );
+// Heard on the window before anything on `document`: the dialog's "pressed outside" and Tauri's listener.
+const first = { capture: true };
+useEventListener(
+  'pointerdown',
+  (event) => {
+    if (onCoveredBar(event)) event.stopPropagation();
+  },
+  first
+);
+useEventListener(
+  'mousedown',
+  (event) => {
+    const covered = onCoveredBar(event);
+    pressedButton = covered && event.button === 0 ? windowButtonAt(event) : undefined;
+    // The focus stays in the dialog.
+    if (pressedButton) event.preventDefault();
+    backdropOf(event)?.toggleAttribute('data-tauri-drag-region', covered && !pressedButton);
+  },
+  first
+);
+useEventListener(
+  'click',
+  (event) => {
+    const button = pressedButton;
+    pressedButton = undefined;
+    if (button && onCoveredBar(event) && windowButtonAt(event) === button) button.click();
+  },
+  first
+);
 </script>
 
 <template>
-  <header class="titlebar" :class="{ 'mac-native': macNative, 'mac-fullscreen': macNative && fullscreen }">
+  <header ref="bar" class="titlebar" :class="{ 'mac-native': macNative, 'mac-fullscreen': macNative && fullscreen }">
+    <!-- Back and forward among the pages. The guide has nowhere to go back to. -->
+    <nav v-if="!inGuide" class="titlebar-navigation" :aria-label="t('nav.history')">
+      <UTooltip :text="t('nav.back')">
+        <!-- The tooltip shows on the disabled button as well. -->
+        <span class="inline-flex">
+          <UButton
+            icon="i-lucide-arrow-left"
+            color="neutral"
+            variant="ghost"
+            size="xs"
+            class="size-7 justify-center"
+            :aria-label="t('nav.back')"
+            :disabled="!pages.canBack.value"
+            @click="pages.back"
+          />
+        </span>
+      </UTooltip>
+      <UTooltip :text="t('nav.forward')">
+        <span class="inline-flex">
+          <UButton
+            icon="i-lucide-arrow-right"
+            color="neutral"
+            variant="ghost"
+            size="xs"
+            class="size-7 justify-center"
+            :aria-label="t('nav.forward')"
+            :disabled="!pages.canForward.value"
+            @click="pages.forward"
+          />
+        </span>
+      </UTooltip>
+    </nav>
     <!-- Tauri drag regions already toggle maximize on double-click. -->
     <div data-tauri-drag-region class="titlebar-drag">
       <span data-tauri-drag-region>{{ t('app.name') }}</span>
       <span data-tauri-drag-region class="titlebar-separator">/</span>
       <span data-tauri-drag-region class="text-muted truncate">{{ pageTitle }}</span>
     </div>
-    <div class="mx-3 flex shrink-0 items-center gap-2">
-      <UTooltip :text="inSettings ? t('nav.backToMessages') : t('nav.settings')">
-        <UButton
-          :icon="inSettings ? 'i-lucide-inbox' : 'i-lucide-settings-2'"
-          :to="inSettings ? '/' : '/settings'"
-          color="neutral"
-          variant="ghost"
-          size="xs"
-          class="size-7 justify-center"
-          :aria-label="inSettings ? t('nav.backToMessages') : t('nav.settings')"
-        />
-      </UTooltip>
-    </div>
+    <!-- A newer version is waiting: the button leads to where it is installed. -->
+    <UButton
+      v-if="!inGuide && update?.supported && update.available"
+      :label="t('updates.badge')"
+      icon="i-lucide-download"
+      :to="{ path: '/settings', query: { tab: 'about' } }"
+      color="primary"
+      variant="soft"
+      size="xs"
+      class="mx-3 shrink-0"
+    />
     <!-- macOS draws its own window buttons over the left of the bar; Windows gets these. -->
     <div v-if="native && platform === 'windows'" class="window-controls">
       <UButton

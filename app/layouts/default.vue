@@ -1,12 +1,11 @@
 <script setup lang="ts">
-useDesktopSetup();
+// The main window (docs/requirements.md §3.9): the sources stay on the left, whatever is shown
+// beside them, the messages or the settings. Picking a source is the way back to the messages.
 </script>
 
 <template>
-  <div class="desktop-shell">
-    <DesktopTitlebar />
-    <main class="relative min-h-0 flex-1">
-      <slot />
-    </main>
-  </div>
+  <UDashboardGroup storage="local" storage-key="main-window" unit="px">
+    <SourceList />
+    <slot />
+  </UDashboardGroup>
 </template>
