@@ -19,6 +19,11 @@
     "ntfy:start": "bash scripts/ntfy-test-server.sh start",
     "ntfy:stop": "bash scripts/ntfy-test-server.sh stop",
     "release:version": "node scripts/release/bump.mjs",
+    "docs:dev": "nuxt dev site --port 3220",
+    "docs:generate": "nuxt generate site",
+    "docs:typecheck": "node scripts/docs-typecheck.mjs",
+    "docs:check": "node scripts/docs-check.mjs",
+    "docs:preview": "node scripts/docs-preview.mjs",
     "tauri": "tauri"
   },
   "dependencies": {
@@ -36,7 +41,9 @@
   },
   "devDependencies": {
     "@nuxt/eslint": "^1.17.0",
+    "@nuxt/kit": "^4.7.1",
     "@tauri-apps/cli": "^2.13.1",
+    "docus": "^5.15.1",
     "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-prettier": "^5.5.7",

@@ -1,4 +1,6 @@
 allowBuilds:
+  # Docus asks for it, but Nuxt Content uses Node's own SQLite here.
+  better-sqlite3: false
   '@parcel/watcher': false
   '@tailwindcss/oxide': false
   esbuild: false
