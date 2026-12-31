@@ -1,0 +1,22 @@
+[package]
+name = "ntfy-shuo-notify"
+description = "How Ntfy Shuo shows system notifications: each system's own way of doing that"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+# Kept apart from the shell, like crates/secrets, so that the Windows half can at least be
+# type-checked from another system: cargo check -p ntfy-shuo-notify --target x86_64-pc-windows-msvc
+
+[dependencies]
+# The system's own source of random numbers, for the code that marks the app's links.
+getrandom = "0.3"
+thiserror = "2"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+# What the Swift half is told, as JSON (native/Bridge.swift).
+serde_json = "1"
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = ["Data_Xml_Dom", "Foundation_Collections", "UI_Notifications"] }
