@@ -8,6 +8,8 @@ const openLink = useOpenLink();
 const { status, check, install } = useUpdates();
 
 const idle = computed(() => status.value?.phase === 'idle');
+/** A look that failed: nothing is known about a newer version, and nothing was being installed. */
+const checkFailed = computed(() => Boolean(status.value?.failure) && status.value?.failedStep === 'check');
 /** How far the download is, in percent, once the size is known. */
 const percent = computed(() => {
   const now = status.value;
@@ -28,6 +30,8 @@ const line = computed(() => {
       : t('updates.downloadingPercent', { version, percent: percent.value });
   }
   if (now.available) return t('updates.available', { version });
+  // "This is the latest version" above "the check failed" would say two things at once.
+  if (checkFailed.value) return t('updates.unknown');
   return now.checkedAt ? t('updates.upToDate') : t('updates.notChecked');
 });
 const lastChecked = computed(() =>
@@ -35,7 +39,7 @@ const lastChecked = computed(() =>
 );
 
 function checkNow() {
-  check().catch((error) => failed(t('updates.failed'), error));
+  check().catch((error) => failed(t('updates.checkFailed'), error));
 }
 
 function installNow() {
@@ -95,10 +99,14 @@ function showReleaseNotes() {
         color="warning"
         variant="subtle"
         icon="i-lucide-triangle-alert"
-        :title="t('updates.failed')"
-        :description="status.failure"
+        :title="checkFailed ? t('updates.checkFailed') : t('updates.failed')"
         :ui="{ description: 'wrap-anywhere' }"
-      />
+      >
+        <template #description>
+          <p v-if="checkFailed">{{ t('updates.checkFailedHint') }}</p>
+          <p :class="checkFailed ? 'text-xs opacity-75' : ''">{{ status.failure }}</p>
+        </template>
+      </UAlert>
     </div>
   </SettingsSection>
 </template>

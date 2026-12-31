@@ -38,6 +38,15 @@ pub enum Phase {
     Installing,
 }
 
+/// Which of the two things the app does about updates went wrong. The pages say it differently:
+/// a look that failed has updated nothing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Step {
+    Check,
+    Install,
+}
+
 /// What the app knows about updates, as the pages show it.
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -56,6 +65,8 @@ pub struct UpdateStatus {
     pub total: Option<u64>,
     /// Why the last look or the last installation failed, in the program's own words.
     pub failure: Option<String>,
+    /// Which of the two failed, while `failure` is set.
+    pub failed_step: Option<Step>,
 }
 
 pub struct Updates {
@@ -146,6 +157,7 @@ pub async fn check(app: &AppHandle, asked: bool) -> UpdateStatus {
                 status.available = version;
                 status.checked_at = Some(unix_now());
                 status.failure = None;
+                status.failed_step = None;
             })
         }
         Err(error) => {
@@ -153,6 +165,7 @@ pub async fn check(app: &AppHandle, asked: bool) -> UpdateStatus {
             updates.change(app, |status| {
                 status.phase = Phase::Idle;
                 status.failure = Some(error.to_string());
+                status.failed_step = Some(Step::Check);
             })
         }
     }
@@ -201,6 +214,7 @@ pub async fn install(app: &AppHandle) -> CommandResult<()> {
         updates.change(app, |status| {
             status.phase = Phase::Idle;
             status.failure = Some(error.clone());
+            status.failed_step = Some(Step::Install);
         });
         CommandError::new("update", error)
     };
@@ -230,6 +244,7 @@ pub async fn install(app: &AppHandle) -> CommandResult<()> {
         status.downloaded = 0;
         status.total = None;
         status.failure = None;
+        status.failed_step = None;
     });
     let mut downloaded = 0_u64;
     let mut told_at = Instant::now();
@@ -333,7 +348,8 @@ mod tests {
             checked_at: Some(1_800_000_000),
             downloaded: 512,
             total: Some(2048),
-            failure: None,
+            failure: Some("no route to host".to_owned()),
+            failed_step: Some(Step::Check),
         };
         assert_eq!(
             serde_json::json!(ShellEvent::Update { status }),
@@ -347,7 +363,8 @@ mod tests {
                     "checkedAt": 1_800_000_000,
                     "downloaded": 512,
                     "total": 2048,
-                    "failure": null,
+                    "failure": "no route to host",
+                    "failedStep": "check",
                 },
             })
         );
