@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 44 44">
+  <!-- The menu bar icon on macOS: the app icon's bell with one arc on each side. Black on nothing,
+       since macOS colours it to suit the menu bar. -->
+  <g transform="translate(22 22.5) scale(0.66) translate(-60 -61)" fill="#000000">
+    <path d="M 43 71 C 43 71 46 66 46 57 C 46 48 52 42 60 42 C 68 42 74 48 74 57 C 74 66 77 71 77 71 Z"/>
+    <rect x="40" y="70" width="40" height="5" rx="2.5"/>
+    <circle cx="60" cy="80" r="4.2"/>
+    <circle cx="60" cy="40.5" r="3"/>
+  </g>
+  <g fill="none" stroke="#000000" stroke-width="3.4" stroke-linecap="round">
+    <path d="M 6.06 12.15 A 19 19 0 0 0 6.06 32.85"/>
+    <path d="M 37.94 12.15 A 19 19 0 0 1 37.94 32.85"/>
+  </g>
+</svg>

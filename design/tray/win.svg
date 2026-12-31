@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <!-- The tray icon on Windows: the app icon, drawn with fewer strokes for its 16 pixels. -->
+  <rect x="1" y="1" width="30" height="30" rx="7" fill="#FFFFFF" stroke="#000000" stroke-opacity="0.12"/>
+  <g fill="none" stroke-width="2.6" stroke-linecap="round">
+    <path d="M 5.52 9.69 A 12.5 12.5 0 0 0 5.52 23.31" stroke="#10A88F"/>
+    <path d="M 26.48 9.69 A 12.5 12.5 0 0 1 26.48 23.31" stroke="#4F6FE2"/>
+  </g>
+  <g>
+    <g transform="translate(16 16.5) scale(0.44) translate(-60 -61)" fill="#1E2B45">
+      <path d="M 43 71 C 43 71 46 66 46 57 C 46 48 52 42 60 42 C 68 42 74 48 74 57 C 74 66 77 71 77 71 Z"/>
+      <rect x="40" y="70" width="40" height="5" rx="2.5"/>
+      <circle cx="60" cy="80" r="4.2"/>
+      <circle cx="60" cy="40.5" r="3"/>
+    </g>
+  </g>
+</svg>
