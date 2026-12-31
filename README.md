@@ -3,7 +3,7 @@
 A desktop client for [ntfy](https://ntfy.sh) on macOS and Windows: it stays connected to your
 servers, shows a notification for each message, and keeps the messages in a history you can search.
 
-[繁體中文](README.zh-TW.md)
+[繁體中文](README.zh-TW.md) · [Documentation](https://k90325248.github.io/ntfy-shuo/)
 
 > **Status: preview.** Versions before 1.0 can be used, are not finished, and may still change how
 > things work.
@@ -121,12 +121,14 @@ and does not update itself.
 
 ## Documents
 
-In Traditional Chinese for now.
+How to install and use the app is on the [documentation site](https://k90325248.github.io/ntfy-shuo/),
+in English and Traditional Chinese. The documents below are about how it is built, in Traditional
+Chinese for now.
 
 - [Requirements](docs/requirements.md) and the [plan for 0.1](docs/plan-0.1.md)
 - Design: [the core](docs/core.md), [the window and the shell](docs/app.md),
   [notifications](docs/notifications.md)
-- [Releasing](docs/release.md)
+- [Releasing](docs/release.md) and [the documentation site](docs/site.md)
 - [Verification builds](docs/verification.md): what was tested before 0.1 about running without paid
   code signing
 
