@@ -26,6 +26,15 @@ pub const AUTO_DOWNLOAD_LIMIT: u64 = 5 * 1024 * 1024;
 /// The largest picture fetched for the window to show, in bytes.
 pub const IMAGE_LIMIT: u64 = 10 * 1024 * 1024;
 
+/// How long to wait before each further attempt at an attachment that its server does not seem to
+/// have yet. Together less than a notification waits for its picture.
+const NOT_THERE_YET: [Duration; 4] = [
+    Duration::from_millis(100),
+    Duration::from_millis(300),
+    Duration::from_secs(1),
+    Duration::from_secs(2),
+];
+
 /// How long a download may go without a single byte arriving.
 const IDLE_TIMEOUT: Duration = Duration::from_secs(30);
 
@@ -161,6 +170,28 @@ impl Attachments {
         }
     }
 
+    /// Fetches the attachment of a message that just arrived, without having been asked to, and
+    /// gives up on one larger than [`AUTO_DOWNLOAD_LIMIT`].
+    ///
+    /// A ntfy server passes a message on before it hands out the file that came with it. Whoever
+    /// asks right away is told that there is no such file, the same as for one that is long gone,
+    /// and so this asks again for a moment before it believes that.
+    pub async fn download_unasked(
+        &self,
+        message: &StoredMessage,
+    ) -> Result<PathBuf, AttachmentError> {
+        let limit = Some(AUTO_DOWNLOAD_LIMIT);
+        let mut fetched = self.download(message, limit).await;
+        for wait in NOT_THERE_YET {
+            if fetched != Err(AttachmentError::Expired) || !kept_by_the_server(message) {
+                break;
+            }
+            tokio::time::sleep(wait).await;
+            fetched = self.download(message, limit).await;
+        }
+        fetched
+    }
+
     /// Removes what was fetched for a message.
     pub fn remove(&self, message_id: i64) {
         remove_folder(&self.folder.join(message_id.to_string()));
@@ -190,6 +221,16 @@ impl Attachments {
             }
         }
     }
+}
+
+/// Whether a message's attachment should still be on the ntfy server it was sent through. Only
+/// such a file comes with a time it is kept until; one that is merely pointed to does not.
+fn kept_by_the_server(message: &StoredMessage) -> bool {
+    message
+        .attachment
+        .as_ref()
+        .and_then(|attachment| attachment.expires)
+        .is_some_and(|expires| expires > unix_now())
 }
 
 fn unreachable(error: reqwest::Error) -> AttachmentError {

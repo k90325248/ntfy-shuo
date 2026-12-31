@@ -6,6 +6,8 @@ mod support;
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::time::{Duration, Instant};
 
 use ntfy_shuo_core::accounts::{AccountError, Accounts, MemorySecrets, SecretStore, SignIn};
 use ntfy_shuo_core::actions::{send_http, ActionError};
@@ -291,6 +293,62 @@ async fn an_attachment_is_fetched_once_and_kept() {
             .await,
         Err(AttachmentError::InvalidAddress)
     );
+    std::fs::remove_dir_all(&folder).unwrap();
+}
+
+#[tokio::test]
+async fn an_attachment_the_server_does_not_hand_out_yet_is_asked_for_again() {
+    let asked = AtomicUsize::new(0);
+    let files = Responder::start(move |request| match request.path.as_str() {
+        "/file/new.png" if asked.fetch_add(1, Ordering::Relaxed) >= 2 => {
+            answer("200 OK", "image/png", b"a picture")
+        }
+        _ => answer("404 Not Found", "text/plain", b"not found"),
+    })
+    .await;
+    let requests = |path: &str| {
+        let requests = files.requests();
+        requests.iter().filter(|one| one.path == path).count()
+    };
+    let folder = folder("attachments");
+    let attachments = Attachments::new(&folder, http_client().unwrap());
+    let at = |path: &str| attachment(format!("{}{path}", files.url()), "a.png", None);
+
+    // The message was here before its file was.
+    let arrived = message(1, "aaa", Some(at("/file/new.png")));
+    let path = attachments.download_unasked(&arrived).await.unwrap();
+    assert_eq!(std::fs::read(&path).unwrap(), b"a picture");
+    assert_eq!(requests("/file/new.png"), 3);
+
+    // One that never turns up is given up on, sooner than a notification stops waiting for it.
+    let gone = message(2, "aaa", Some(at("/file/gone.png")));
+    let started = Instant::now();
+    assert_eq!(
+        attachments.download_unasked(&gone).await,
+        Err(AttachmentError::Expired)
+    );
+    assert!(started.elapsed() < Duration::from_secs(5));
+    assert_eq!(requests("/file/gone.png"), 5);
+
+    // Somewhere else on the web, what is missing is missing.
+    let elsewhere = Attachment {
+        expires: None,
+        ..at("/elsewhere.png")
+    };
+    assert_eq!(
+        attachments
+            .download_unasked(&message(3, "aaa", Some(elsewhere)))
+            .await,
+        Err(AttachmentError::Expired)
+    );
+    assert_eq!(requests("/elsewhere.png"), 1);
+
+    // Asked for by the user, the answer comes right away.
+    assert_eq!(
+        attachments.download(&gone, None).await,
+        Err(AttachmentError::Expired)
+    );
+    assert_eq!(requests("/file/gone.png"), 6);
     std::fs::remove_dir_all(&folder).unwrap();
 }
 

@@ -2,12 +2,13 @@
 //! downloaded files, set up once when the app starts.
 
 use std::collections::HashMap;
+use std::future::Future;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use ntfy_shuo_core::accounts::Accounts;
-use ntfy_shuo_core::attachments::{AttachmentError, Attachments, AUTO_DOWNLOAD_LIMIT};
+use ntfy_shuo_core::attachments::{AttachmentError, Attachments};
 use ntfy_shuo_core::client::http_client;
 use ntfy_shuo_core::engine::{unix_now, CoreEvent, Engine, EngineOptions};
 use ntfy_shuo_core::store::{Store, StoredMessage};
@@ -252,9 +253,8 @@ impl Backend {
             let Ok(_turn) = Arc::clone(&backend.unasked).acquire_owned().await else {
                 return;
             };
-            let fetched = backend
-                .download(&app, &message, Some(AUTO_DOWNLOAD_LIMIT))
-                .await;
+            let fetching = backend.attachments.download_unasked(&message);
+            let fetched = backend.while_downloading(&app, message.id, fetching).await;
             if let Err(error) = fetched {
                 log::info!("an attachment was not fetched: {error}");
             }
@@ -272,25 +272,33 @@ impl Backend {
         self.downloading().contains_key(&message_id)
     }
 
-    /// Fetches a message's attachment and lets the window know when that begins and ends.
+    /// Fetches a message's attachment because the user asked for it, whatever its size.
     pub async fn download(
         &self,
         app: &AppHandle,
         message: &StoredMessage,
-        limit: Option<u64>,
     ) -> Result<PathBuf, AttachmentError> {
-        let event = ShellEvent::Attachment {
-            message_id: message.id,
-        };
-        *self.downloading().entry(message.id).or_default() += 1;
+        let fetching = self.attachments.download(message, None);
+        self.while_downloading(app, message.id, fetching).await
+    }
+
+    /// Sees a download through and lets the window know when it begins and ends.
+    async fn while_downloading(
+        &self,
+        app: &AppHandle,
+        message_id: i64,
+        fetching: impl Future<Output = Result<PathBuf, AttachmentError>>,
+    ) -> Result<PathBuf, AttachmentError> {
+        let event = ShellEvent::Attachment { message_id };
+        *self.downloading().entry(message_id).or_default() += 1;
         emit(app, event.clone());
-        let fetched = self.attachments.download(message, limit).await;
+        let fetched = fetching.await;
         {
             let mut downloading = self.downloading();
-            match downloading.get_mut(&message.id) {
+            match downloading.get_mut(&message_id) {
                 Some(count) if *count > 1 => *count -= 1,
                 _ => {
-                    downloading.remove(&message.id);
+                    downloading.remove(&message_id);
                 }
             }
         }
