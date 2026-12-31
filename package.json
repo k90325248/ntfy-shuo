@@ -28,6 +28,7 @@
     "@tauri-apps/api": "^2.13.0",
     "@vueuse/core": "^15.1.0",
     "@vueuse/nuxt": "^15.1.0",
+    "markdown-it": "^15.2.2",
     "nuxt": "^4.7.1",
     "tailwindcss": "^4.3.5",
     "valibot": "^1.6.0"
