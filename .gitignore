@@ -1,16 +1,41 @@
+# Dependencies
 node_modules/
 .pnpm-store/
-dist/
+
+# Nuxt
 .nuxt/
 .output/
+.data/
+.nitro/
+.cache/
+# A link to .output/public, so no trailing slash
+dist
+
+# Rust and Tauri
 src-tauri/target/
 src-tauri/gen/
+
+# The macOS widget's build output (the widget itself returns in 0.3)
 macos-widget/build/
+
+# Release files assembled by scripts/release (never signing material)
+release-assets/
+publish-assets/
+
+# Logs and system files
+*.log
 .DS_Store
+
+# Local settings and secrets
 .env
 .env.*
 !.env.example
 *.p12
+*.pfx
 *.cer
 *.key
 *.pem
+
+# Claude Code local state
+.claude/worktrees/
+.claude/settings.local.json

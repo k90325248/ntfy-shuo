@@ -1,0 +1,63 @@
+[package]
+name = "ntfy-shuo"
+description = "Desktop client for ntfy"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[workspace]
+# The app is the root package; crates/core holds what does not need Tauri, so that it builds and
+# is tested on any system, CI's Linux included. crates/secrets is where each system keeps
+# passwords and tokens, and crates/notify how each shows notifications.
+members = ["crates/core", "crates/notify", "crates/secrets"]
+# A bare cargo test, build or clippy in src-tauri covers them all.
+default-members = [".", "crates/core", "crates/notify", "crates/secrets"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+[lib]
+# Not the package's name: the library and the executable would collide on Windows
+# (https://github.com/rust-lang/cargo/issues/8519).
+name = "ntfy_shuo_lib"
+crate-type = ["rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+ntfy-shuo-core = { path = "crates/core" }
+ntfy-shuo-notify = { path = "crates/notify" }
+ntfy-shuo-secrets = { path = "crates/secrets" }
+# Names this computer in the label of the access tokens the app has servers issue.
+gethostname = "1"
+log = "0.4"
+# Only for the type of the HTTP client the core hands out; the core chooses its features.
+reqwest = { version = "0.13", default-features = false }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# The system's languages, to word the notifications as the pages word everything else.
+sys-locale = "0.3"
+tauri = { version = "2", features = ["tray-icon"] }
+# All three are used from Rust only: the pages are given no permission to call them (capabilities/).
+tauri-plugin-autostart = "2"
+tauri-plugin-clipboard-manager = "2"
+# Receives the ntfyshuo:// links the notifications open on Windows.
+tauri-plugin-deep-link = "2"
+tauri-plugin-opener = "2"
+# Looks for a newer version and installs it; which address and which key is in tauri.conf.json.
+tauri-plugin-updater = "2"
+tokio = { version = "1", features = ["sync", "time"] }
+
+# Windows opens a link by starting the app again with the link as its argument. This makes that
+# second copy hand the link to the one that is running and leave.
+[target.'cfg(windows)'.dependencies]
+tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
+
+# Build scripts and proc macros only. With Xcode 27, stripping can leave a proc-macro library whose
+# string table is misaligned, which macOS 27 refuses to load ("mis-aligned LINKEDIT string pool").
+[profile.release.build-override]
+strip = "none"

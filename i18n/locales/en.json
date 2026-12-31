@@ -1,0 +1,380 @@
+{
+  "app": {
+    "name": "Ntfy Shuo",
+    "description": "A desktop client for ntfy. Not affiliated with ntfy."
+  },
+  "window": {
+    "minimize": "Minimize",
+    "maximize": "Maximize",
+    "restore": "Restore",
+    "close": "Close"
+  },
+  "nav": {
+    "messages": "Messages",
+    "settings": "Settings",
+    "welcome": "Getting started",
+    "back": "Back",
+    "forward": "Forward",
+    "history": "Back and forward"
+  },
+  "common": {
+    "cancel": "Cancel",
+    "more": "More",
+    "next": "Next"
+  },
+  "startup": {
+    "failedTitle": "Ntfy Shuo cannot start"
+  },
+  "errors": {
+    "unknown": "Something unexpected went wrong",
+    "noBackend": "The pages are not running inside the app",
+    "unreachable": "The server cannot be reached",
+    "certificate": "The server's certificate is not trusted",
+    "unauthorized": "The username, password or token is wrong",
+    "forbidden": "The server does not let this account do that",
+    "rateLimited": "The server asks to try again later",
+    "serverError": "The server reported an error",
+    "notNtfy": "What answers at this address is not a ntfy server",
+    "storage": "The data cannot be read or written",
+    "tooNew": "The data was made by a newer version of Ntfy Shuo. Please update the app",
+    "duplicate": "It is already there",
+    "notFound": "There is no such entry",
+    "invalidTopic": "That is not a topic name",
+    "tooManyTopics": "This server has as many subscriptions as it takes",
+    "invalidAddress": "That is not an address",
+    "alreadyAdded": "This server has been added before",
+    "tokensUnsupported": "The server issues no access tokens",
+    "secrets": "The sign-in details could not be kept on this computer",
+    "expired": "The server no longer has this file",
+    "tooLarge": "The file is too large",
+    "notAnImage": "The address does not lead to a picture",
+    "refused": "The other server refused the request",
+    "timeout": "The other server did not answer in time",
+    "invalidRequest": "This request cannot be sent",
+    "notOpenable": "Only web pages and mail addresses are opened",
+    "notOpened": "The system could not open it",
+    "notCopied": "Nothing was copied to the clipboard",
+    "disabled": "External images are turned off in the settings",
+    "linkTitle": "The link was not opened",
+    "notificationsUnavailable": "This copy of the app cannot show system notifications",
+    "notificationsDenied": "Notifications are turned off in the system's settings",
+    "notificationFailed": "The system did not show the notification",
+    "autostart": "The setting for starting at login was not changed",
+    "autostartUnavailable": "A development build cannot be set to start at login",
+    "update": "The update failed",
+    "updateUnavailable": "A development build cannot update itself."
+  },
+  "connection": {
+    "idle": "No subscriptions",
+    "connecting": "Connecting",
+    "connected": "Connected",
+    "problem": {
+      "unreachable": "Unreachable, retrying",
+      "certificate": "Certificate not trusted",
+      "unauthorized": "Sign in again",
+      "forbidden": "Access refused",
+      "rateLimited": "Asked to try again later",
+      "serverError": "Server error",
+      "notNtfy": "Not a ntfy server",
+      "storage": "Data cannot be written"
+    }
+  },
+  "tray": {
+    "open": "Open Ntfy Shuo",
+    "settings": "Settings…",
+    "quit": "Quit Ntfy Shuo",
+    "unread": "Unread: {count}",
+    "down": "Disconnected",
+    "downSome": "Servers out of reach: {count}"
+  },
+  "priority": {
+    "1": "Lowest",
+    "2": "Low",
+    "3": "Normal",
+    "4": "High",
+    "5": "Urgent"
+  },
+  "sources": {
+    "title": "Sources",
+    "all": "All messages",
+    "unread": "Unread",
+    "starred": "Starred",
+    "noServers": "No servers yet",
+    "noTopics": "No subscriptions yet"
+  },
+  "servers": {
+    "add": "Add server",
+    "addTitle": "Add a server",
+    "addDescription": "Use ntfy.sh, or a server you run yourself.",
+    "address": "Server address",
+    "method": "Sign in",
+    "methodAnonymous": "Not at all",
+    "methodPassword": "With a password",
+    "methodToken": "With an access token",
+    "username": "Username",
+    "password": "Password",
+    "passwordHelp": "The password is only exchanged for an access token. It is not kept.",
+    "token": "Access token",
+    "tokenHelp": "Made on your ntfy account page. This token stays yours to manage: the app neither extends nor revokes it.",
+    "unencryptedTitle": "The connection is not encrypted",
+    "unencryptedDescription": "Over http://, the password, the token and your messages can be read on the way.",
+    "keepPasswordTitle": "This server issues no access tokens",
+    "keepPasswordDescription": "To sign in, the password has to be kept on this computer.",
+    "keepPassword": "Keep the password and sign in",
+    "signIn": "Sign in",
+    "signInTitle": "Change how {server} is signed in to",
+    "signInDescription": "The new sign-in replaces the old one once the server has accepted it.",
+    "signInAgain": "Sign in again",
+    "changeSignIn": "Change sign-in",
+    "remove": "Remove server",
+    "removeTitle": "Remove {server}?",
+    "removeDescription": "Its subscription and all its messages are deleted, starred ones included. | Its {topics} subscriptions and all their messages are deleted, starred ones included.",
+    "removeDescriptionRevoking": "Its subscription and all its messages are deleted, starred ones included. The access token the app got from the server is revoked. | Its {topics} subscriptions and all their messages are deleted, starred ones included. The access token the app got from the server is revoked.",
+    "removeFailed": "The server was not removed",
+    "tokenNotRevokedTitle": "The access token was not revoked",
+    "tokenNotRevokedDescription": "The server is removed, but it could not be told to revoke this computer's token. The token works until it runs out; you can delete it on your ntfy account page.",
+    "signedInAs": {
+      "none": "Not signed in",
+      "token": "Signed in as {username}, with an access token you supplied",
+      "tokenUnnamed": "Signed in with an access token you supplied",
+      "basic": "Signed in as {username}, with the password kept on this computer",
+      "issued": "Signed in as {username}",
+      "issuedUntil": "Signed in as {username}. The access token runs out on {date} and is extended while the app runs"
+    }
+  },
+  "subscriptions": {
+    "add": "Add subscription",
+    "addTitle": "Add a subscription",
+    "addDescription": "The messages the server still has come along, without notifications.",
+    "server": "Server",
+    "topic": "Topic",
+    "topicHelp": "Letters, digits, underscores and hyphens, 64 at most.",
+    "topicInvalid": "A topic has only letters, digits, underscores and hyphens, 64 at most",
+    "duplicate": "This topic is subscribed to already",
+    "forbidden": "The server does not let this account read this topic",
+    "forbiddenShort": "Cannot be read",
+    "unread": "{count} unread",
+    "clear": "Clear messages",
+    "clearTitle": "Clear the messages of {topic}?",
+    "clearDescription": "Every message of this subscription is deleted, starred ones included.",
+    "clearFailed": "The messages were not cleared",
+    "remove": "Unsubscribe",
+    "removeTitle": "Unsubscribe from {topic}?",
+    "removeDescription": "All its messages are deleted, starred ones included.",
+    "removeFailed": "The subscription was not removed"
+  },
+  "filters": {
+    "title": "Filters",
+    "priority": "Priority",
+    "anyPriority": "Any",
+    "priorityAtLeast": "{priority} and above",
+    "time": "Time",
+    "range": {
+      "any": "Any",
+      "today": "Today",
+      "week": "Last 7 days",
+      "month": "Last 30 days"
+    },
+    "reset": "Clear filters"
+  },
+  "messages": {
+    "search": "Search titles, text and tags",
+    "clearSearch": "Clear the search",
+    "markAllRead": "Mark all as read",
+    "markAllReadFailed": "Nothing was marked as read",
+    "end": "No earlier messages",
+    "gap": "{server} was out of reach from {from} to {to}. Messages from that time may be missing.",
+    "selectTitle": "No message selected",
+    "selectDescription": "Select a message to read it here.",
+    "star": "Star",
+    "unstar": "Remove the star",
+    "markRead": "Mark as read",
+    "markUnread": "Mark as unread",
+    "copy": "Copy the text",
+    "copied": "Copied",
+    "copyFailed": "Nothing was copied",
+    "delete": "Delete",
+    "deleteFailed": "The message was not deleted",
+    "changeFailed": "Nothing was changed",
+    "openLink": "Open link",
+    "actions": {
+      "copyHint": "Copy to the clipboard",
+      "httpDone": "“{label}” was sent",
+      "httpStatus": "Answered with {status}",
+      "failed": "“{label}” did not work"
+    },
+    "empty": {
+      "failed": {
+        "title": "The messages cannot be read",
+        "description": "Please restart the app."
+      },
+      "nothingFound": {
+        "title": "No message matches",
+        "description": "Try other words, or loosen the filters."
+      },
+      "noServers": {
+        "title": "Add a server first",
+        "description": "Messages arrive once you have added a server and subscribed to a topic."
+      },
+      "noTopics": {
+        "title": "No subscriptions yet",
+        "description": "Messages arrive once you have subscribed to a topic."
+      },
+      "noMessages": {
+        "title": "No messages here yet",
+        "description": "New messages show up here as they arrive."
+      }
+    },
+    "copyLink": "Copy link"
+  },
+  "attachment": {
+    "download": "Download",
+    "downloadFailed": "The attachment was not downloaded",
+    "open": "Open",
+    "openFailed": "The attachment was not opened",
+    "reveal": {
+      "macos": "Show in Finder",
+      "windows": "Show in File Explorer"
+    },
+    "revealedInstead": "A file of this kind might run a program, so it was only pointed out in its folder",
+    "state": {
+      "downloaded": "Downloaded",
+      "downloading": "Downloading",
+      "remote": "Still on the server",
+      "expired": "Deleted by the server"
+    }
+  },
+  "notifications": {
+    "title": "System notifications",
+    "description": "New messages are shown in the corner of the screen and in the notification center.",
+    "status": {
+      "checking": "Checking",
+      "allowed": "Allowed",
+      "notAsked": "Not allowed yet",
+      "denied": "Turned off",
+      "unavailable": "Not available"
+    },
+    "hint": {
+      "notAsked": "macOS needs your consent before the app can show notifications.",
+      "denied": "This computer's settings keep Ntfy Shuo from showing notifications. Messages still go into the history.",
+      "unavailable": "A development build is not an installed app, so the system does not show its notifications."
+    },
+    "allow": "Allow notifications",
+    "openSettings": "Open system settings",
+    "sendTest": "Send a test notification",
+    "testSent": "The test notification was sent",
+    "testFailed": "The test notification was not sent",
+    "test": {
+      "title": "Test notification",
+      "body": "If you can see this, notifications from Ntfy Shuo are working."
+    },
+    "disconnectNotice": "Notify when disconnected",
+    "disconnectNoticeDescription": "Shows a notification when a server has been out of reach for more than 5 minutes.",
+    "disconnected": {
+      "title": "{server} is disconnected",
+      "body": "{problem}. This has lasted for more than 5 minutes. Until it is over, messages from this server do not arrive."
+    }
+  },
+  "welcome": {
+    "title": "Welcome to Ntfy Shuo",
+    "description": "Four steps to start receiving messages from ntfy.",
+    "skip": "Skip",
+    "steps": {
+      "server": {
+        "title": "Server",
+        "description": "Add the ntfy server to receive messages from: ntfy.sh, or the address of your own. If it needs signing in, that can also be done later in the settings."
+      },
+      "topic": {
+        "title": "Topic",
+        "description": "Subscribe to a topic on {server}. More can be added later."
+      },
+      "notifications": {
+        "title": "Notifications",
+        "description": "Allow Ntfy Shuo to show notifications, then send a test notification to see that it does."
+      },
+      "background": {
+        "title": "Background",
+        "description": "Ntfy Shuo has to keep running to receive messages."
+      }
+    },
+    "finish": "Start"
+  },
+  "updates": {
+    "title": "Updates",
+    "description": "Checked when the app starts and every 6 hours. A newer version is only announced: it is installed when you press \"Download and install\".",
+    "upToDate": "This is the latest version",
+    "available": "Version {version} is available",
+    "checking": "Checking…",
+    "downloading": "Downloading {version}…",
+    "downloadingPercent": "Downloading {version} ({percent}%)",
+    "installing": "Installing. The app restarts when it is done…",
+    "notChecked": "Not checked yet",
+    "lastChecked": "Last checked: {time}",
+    "check": "Check for updates",
+    "install": "Download and install",
+    "releaseNotes": "Release notes",
+    "unsupported": "A development build does not check for updates.",
+    "failed": "The update did not finish",
+    "badge": "Update available",
+    "notification": {
+      "title": "Ntfy Shuo {version} is available",
+      "body": "Click to see it. Nothing is downloaded until you confirm."
+    },
+    "status": "Status"
+  },
+  "settings": {
+    "title": "Settings",
+    "description": "Manage servers and subscriptions, and adjust notifications and how the app behaves.",
+    "servers": "Servers",
+    "subscriptions": "Subscriptions",
+    "subscriptionsNeedServer": "Add a server first to subscribe to topics.",
+    "notifications": "Notifications",
+    "general": "General",
+    "about": "About",
+    "version": "Version",
+    "autostart": "Start at login",
+    "autostartDescription": "Starts in the background when you log in to this computer, without a window, and begins receiving at once.",
+    "autostartUnavailable": "A development build cannot be set to.",
+    "background": {
+      "macos": "With its window closed, Ntfy Shuo stays in the menu bar and keeps receiving. To quit it, right-click its icon in the menu bar and choose \"Quit Ntfy Shuo\".",
+      "windows": "With its window closed, Ntfy Shuo stays in the tray and keeps receiving. To quit it, right-click its icon in the tray and choose \"Quit Ntfy Shuo\"."
+    },
+    "retention": "Keep messages for",
+    "retentionDescription": "Older messages are deleted by themselves. Starred ones are not.",
+    "retentionDays": "{days} days",
+    "retentionForever": "Ever",
+    "retentionShorterTitle": "Keep messages for {days} days only?",
+    "retentionShorterDescription": "Messages older than {days} days are deleted at once. Starred ones are not.",
+    "retentionShorterConfirm": "Change and delete",
+    "externalImages": "Load external images",
+    "externalImagesDescription": "Message icons and the pictures in Markdown. Loading one shows this computer's IP address to the server the picture is on.",
+    "saveFailed": "The setting was not saved",
+    "sections": {
+      "startup": "Startup and background",
+      "messages": "Messages",
+      "connection": "Connection"
+    }
+  },
+  "releases": {
+    "title": "Version history",
+    "description": "The published versions and their notes, read from GitHub.",
+    "versions": "Versions",
+    "current": "This version",
+    "refresh": "Refresh",
+    "publishedOn": "Published {date}",
+    "openOnGitHub": "View on GitHub",
+    "notesOf": "Notes of {version}",
+    "noNotes": "This version has no notes.",
+    "unlisted": "GitHub does not list this version: it may not be published yet, or it was withdrawn.",
+    "notRead": "The version history has not been read yet.",
+    "loading": "Loading…",
+    "unreachable": "GitHub could not be reached",
+    "stale": "GitHub could not be reached. This is what was read {time}"
+  },
+  "edit": {
+    "cut": "Cut",
+    "copy": "Copy",
+    "paste": "Paste",
+    "selectAll": "Select All"
+  }
+}
