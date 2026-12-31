@@ -315,6 +315,9 @@
     "releaseNotes": "Release notes",
     "unsupported": "A development build does not check for updates.",
     "failed": "The update did not finish",
+    "unknown": "Not known whether there is a newer version",
+    "checkFailed": "Could not check for updates",
+    "checkFailedHint": "GitHub could not be reached. Check the network, then press \"Check for updates\" again.",
     "badge": "Update available",
     "notification": {
       "title": "Ntfy Shuo {version} is available",
