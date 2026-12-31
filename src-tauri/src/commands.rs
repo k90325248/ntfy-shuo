@@ -426,7 +426,7 @@ pub async fn attachment_download(
 ) -> CommandResult<()> {
     let backend = state.backend()?;
     let message = backend.message(message_id)?;
-    backend.download(&app, &message, None).await?;
+    backend.download(&app, &message).await?;
     Ok(())
 }
 
@@ -482,7 +482,7 @@ pub async fn attachment_open(
 ) -> CommandResult<&'static str> {
     let backend = state.backend()?;
     let message = backend.message(message_id)?;
-    let path = backend.download(&app, &message, None).await?;
+    let path = backend.download(&app, &message).await?;
     let name = path
         .file_name()
         .map(|name| name.to_string_lossy().into_owned())
