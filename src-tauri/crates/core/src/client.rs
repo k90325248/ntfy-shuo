@@ -105,6 +105,14 @@ pub enum ClientError {
 }
 
 impl ClientError {
+    /// Why a request to some other server than a ntfy one failed, in words.
+    pub(crate) fn describe(error: reqwest::Error) -> String {
+        match Self::from_reqwest(error) {
+            Self::Unreachable(detail) | Self::Certificate(detail) | Self::Invalid(detail) => detail,
+            other => other.to_string(),
+        }
+    }
+
     fn from_reqwest(error: reqwest::Error) -> Self {
         let error = error.without_url();
         if let Some(tls) = tls_error(&error) {

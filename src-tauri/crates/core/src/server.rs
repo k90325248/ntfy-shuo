@@ -60,6 +60,11 @@ impl ServerUrl {
         &self.0
     }
 
+    /// The server as it is named to the user: its host, with the port if the address has one.
+    pub fn host(&self) -> &str {
+        self.0.split_once("://").map_or(&self.0, |(_, host)| host)
+    }
+
     /// Whether the connection is encrypted. An `http://` server works, with a warning
     /// (docs/requirements.md §3.3).
     pub fn is_encrypted(&self) -> bool {
@@ -112,6 +117,13 @@ mod tests {
             ServerUrl::parse("HTTPS://Ntfy.Example.com:443/"),
             ServerUrl::parse("ntfy.example.com")
         );
+    }
+
+    #[test]
+    fn a_server_is_named_by_its_host() {
+        let host = |input: &str| ServerUrl::parse(input).unwrap().host().to_owned();
+        assert_eq!(host("https://ntfy.sh"), "ntfy.sh");
+        assert_eq!(host("http://127.0.0.1:2586/"), "127.0.0.1:2586");
     }
 
     #[test]

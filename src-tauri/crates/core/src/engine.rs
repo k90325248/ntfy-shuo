@@ -32,7 +32,8 @@ use tokio::task::JoinHandle;
 use crate::client::{is_message_id, Client, ClientError, Credentials, Since, DEFAULT_IDLE_TIMEOUT};
 use crate::message::ServerEvent;
 use crate::store::{
-    Applied, Origin, Store, StoreError, StoredMessage, Subscription, SubscriptionProblem,
+    Applied, AuthKind, Gap, Origin, Server, Store, StoreError, StoredMessage, Subscription,
+    SubscriptionProblem,
 };
 
 /// How long a server keeps messages unless it says otherwise, in seconds.
@@ -55,15 +56,17 @@ pub fn unix_now() -> i64 {
 
 /// Where the engine gets the secret to sign in to a server with. Secrets are not in the store.
 pub trait CredentialSource: Send + Sync + 'static {
-    fn credentials(&self, server_id: i64) -> Credentials;
+    /// `None` when the server is to be signed in to and the secret for that is gone: the
+    /// connection then counts as refused until the user signs in again.
+    fn credentials(&self, server_id: i64) -> Option<Credentials>;
 }
 
 impl<F> CredentialSource for F
 where
     F: Fn(i64) -> Credentials + Send + Sync + 'static,
 {
-    fn credentials(&self, server_id: i64) -> Credentials {
-        self(server_id)
+    fn credentials(&self, server_id: i64) -> Option<Credentials> {
+        Some(self(server_id))
     }
 }
 
@@ -168,6 +171,10 @@ pub enum CoreEvent {
     /// Something about a server's subscriptions changed: one was fetched, or found to be refused.
     #[serde(rename_all = "camelCase")]
     SubscriptionsChanged { server_id: i64 },
+    /// The app was away from a server for longer than the server keeps messages: some may have
+    /// been missed for good.
+    #[serde(rename_all = "camelCase")]
+    MessagesMissed { gap: Gap },
 }
 
 enum Control {
@@ -429,6 +436,27 @@ impl From<ClientError> for Ended {
     }
 }
 
+impl ConnectionProblem {
+    /// The kind of trouble a failed request stands for.
+    pub fn of(error: &ClientError) -> Self {
+        problem_of(error)
+    }
+
+    /// What the problem is called outside the core: to the pages, and where its text is filed.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Unreachable => "unreachable",
+            Self::Certificate => "certificate",
+            Self::Unauthorized => "unauthorized",
+            Self::Forbidden => "forbidden",
+            Self::RateLimited => "rateLimited",
+            Self::ServerError => "serverError",
+            Self::NotNtfy => "notNtfy",
+            Self::Storage => "storage",
+        }
+    }
+}
+
 fn problem_of(error: &ClientError) -> ConnectionProblem {
     match error {
         ClientError::Unreachable(_) | ClientError::Timeout | ClientError::Closed => {
@@ -563,7 +591,9 @@ impl Link {
         if subscriptions.is_empty() {
             return Ended::NoTopics;
         }
-        let credentials = shared.credentials.credentials(self.server_id);
+        let Some(credentials) = shared.credentials.credentials(self.server_id) else {
+            return ClientError::Unauthorized.into();
+        };
         let client = Client::new(shared.http.clone(), server.url.clone(), credentials.clone());
 
         // What the server kept for topics that were just added goes in quietly, before the
@@ -609,7 +639,7 @@ impl Link {
         let mut marker = MarkerTracker::default();
         // Whether a keepalive has arrived: the server has sent what was missed.
         let mut caught_up = false;
-        let mut token = TokenRenewal::new(&shared.options, &credentials, server.token_expires_at);
+        let mut token = TokenRenewal::new(&shared.options, &server, &credentials);
         loop {
             let event = match stream.next().await {
                 Ok(Some(event)) => event,
@@ -710,9 +740,11 @@ impl Link {
             .filter(|seconds| *seconds > 0)
             .unwrap_or(DEFAULT_SERVER_RETENTION);
         if now - last_seen_at > retention {
-            self.shared
+            let gap = self
+                .shared
                 .store
                 .add_gap(self.server_id, last_seen_at, now)?;
+            self.shared.emit(CoreEvent::MessagesMissed { gap });
         }
         Ok(())
     }
@@ -787,16 +819,18 @@ struct TokenRenewal {
 }
 
 impl TokenRenewal {
-    fn new(options: &EngineOptions, credentials: &Credentials, expires_at: Option<i64>) -> Self {
+    fn new(options: &EngineOptions, server: &Server, credentials: &Credentials) -> Self {
         let lifetime = options.token_lifetime.as_secs() as i64;
         Self {
+            // Only a token the app had issued is the app's to extend. One the user supplied may
+            // be meant to last for ever, and "90 days from now" would cut that short.
             token: match credentials {
-                Credentials::Token(token) => Some(token.clone()),
-                Credentials::Anonymous | Credentials::Basic { .. } => None,
+                Credentials::Token(token) if server.auth == AuthKind::Issued => Some(token.clone()),
+                _ => None,
             },
             lifetime,
             renew_below: lifetime - options.token_renewal.as_secs() as i64,
-            expires_at,
+            expires_at: server.token_expires_at,
             not_before: 0,
         }
     }
@@ -829,6 +863,22 @@ impl TokenRenewal {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_problem_has_one_name_everywhere() {
+        for problem in [
+            ConnectionProblem::Unreachable,
+            ConnectionProblem::Certificate,
+            ConnectionProblem::Unauthorized,
+            ConnectionProblem::Forbidden,
+            ConnectionProblem::RateLimited,
+            ConnectionProblem::ServerError,
+            ConnectionProblem::NotNtfy,
+            ConnectionProblem::Storage,
+        ] {
+            assert_eq!(serde_json::json!(problem), problem.name());
+        }
+    }
 
     #[test]
     fn waits_grow_to_a_limit_and_start_over() {
@@ -911,9 +961,19 @@ mod tests {
     #[test]
     fn a_token_is_renewed_once_a_day() {
         let options = EngineOptions::default();
-        let renewal = |expires_at| {
-            TokenRenewal::new(&options, &Credentials::Token("tk_test".into()), expires_at)
+        let server = |auth, token_expires_at| Server {
+            id: 1,
+            url: crate::server::ServerUrl::parse("https://ntfy.example.com").unwrap(),
+            auth,
+            username: Some("phil".into()),
+            token_expires_at,
+            last_seen_at: None,
+            retention: None,
+            created_at: 0,
         };
+        let token = Credentials::Token("tk_test".into());
+        let renewal =
+            |expires_at| TokenRenewal::new(&options, &server(AuthKind::Issued, expires_at), &token);
         let now = 1_800_000_000;
         let day = 24 * 60 * 60;
         let due = |renewal: &TokenRenewal| {
@@ -924,8 +984,20 @@ mod tests {
         assert!(due(&renewal(None)));
         assert!(due(&renewal(Some(now + 88 * day))));
         assert!(!due(&renewal(Some(now + 90 * day))));
-        assert!(TokenRenewal::new(&options, &Credentials::Anonymous, None)
-            .token
-            .is_none());
+        // A token the user supplied is theirs to look after, and nothing else has one.
+        for (auth, credentials) in [
+            (AuthKind::Token, token.clone()),
+            (AuthKind::None, Credentials::Anonymous),
+            (
+                AuthKind::Basic,
+                Credentials::Basic {
+                    username: "phil".into(),
+                    password: "secret".into(),
+                },
+            ),
+        ] {
+            let renewal = TokenRenewal::new(&options, &server(auth, None), &credentials);
+            assert!(renewal.token.is_none(), "{auth:?}");
+        }
     }
 }

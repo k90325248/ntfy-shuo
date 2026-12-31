@@ -69,6 +69,29 @@ fn default_http_method() -> String {
     "POST".to_owned()
 }
 
+/// The emoji a tag stands for, if it names one. ntfy's own apps show such a tag as the emoji in
+/// front of the title, and the rest as labels; the names are GitHub's short codes.
+pub fn emoji_of(tag: &str) -> Option<&'static str> {
+    emojis::get_by_shortcode(tag).map(emojis::Emoji::as_str)
+}
+
+/// Writes tags out with the emoji each stands for, for those who show them.
+pub(crate) fn serialize_tags<S: serde::Serializer>(
+    tags: &[String],
+    serializer: S,
+) -> Result<S::Ok, S::Error> {
+    #[derive(Serialize)]
+    struct Tag<'a> {
+        name: &'a str,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        emoji: Option<&'static str>,
+    }
+    serializer.collect_seq(tags.iter().map(|tag| Tag {
+        name: tag,
+        emoji: emoji_of(tag),
+    }))
+}
+
 /// A published message.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Message {
@@ -245,6 +268,30 @@ mod tests {
             ServerEvent::Message(message) => *message,
             other => panic!("not a message: {other:?}"),
         }
+    }
+
+    #[test]
+    fn tags_that_name_an_emoji() {
+        assert_eq!(emoji_of("warning"), Some("\u{26a0}\u{fe0f}"));
+        assert_eq!(emoji_of("tada"), Some("\u{1f389}"));
+        assert_eq!(emoji_of("+1"), Some("\u{1f44d}"));
+        assert_eq!(emoji_of("rotating_light"), Some("\u{1f6a8}"));
+        assert_eq!(emoji_of("backup"), None);
+        assert_eq!(emoji_of("Warning"), None);
+        assert_eq!(emoji_of(""), None);
+
+        #[derive(Serialize)]
+        struct Tagged {
+            #[serde(serialize_with = "serialize_tags")]
+            tags: Vec<String>,
+        }
+        let tagged = Tagged {
+            tags: vec!["tada".into(), "backup".into()],
+        };
+        assert_eq!(
+            serde_json::to_value(&tagged).unwrap(),
+            serde_json::json!({ "tags": [{ "name": "tada", "emoji": "\u{1f389}" }, { "name": "backup" }] })
+        );
     }
 
     #[test]

@@ -10,9 +10,16 @@ use crate::server::{is_valid_topic, ServerUrl};
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum AuthKind {
+    /// As nobody.
     None,
+    /// With an account's name and password, both sent with every request.
     Basic,
+    /// With an access token the user supplied. It is theirs: the app neither extends nor revokes
+    /// it.
     Token,
+    /// With an access token the app had the server issue for itself, in exchange for a password
+    /// it then forgot. The app keeps it from running out, and revokes it when the server goes.
+    Issued,
 }
 
 impl AuthKind {
@@ -21,6 +28,7 @@ impl AuthKind {
             Self::None => "none",
             Self::Basic => "basic",
             Self::Token => "token",
+            Self::Issued => "issued",
         }
     }
 
@@ -29,6 +37,7 @@ impl AuthKind {
             "none" => Some(Self::None),
             "basic" => Some(Self::Basic),
             "token" => Some(Self::Token),
+            "issued" => Some(Self::Issued),
             _ => None,
         }
     }
@@ -41,7 +50,7 @@ pub struct Server {
     pub url: ServerUrl,
     pub auth: AuthKind,
     pub username: Option<String>,
-    /// When the access token stops working, in Unix seconds.
+    /// When an issued token stops working, in Unix seconds.
     pub token_expires_at: Option<i64>,
     /// When the server was last heard from, in Unix seconds.
     pub last_seen_at: Option<i64>,
@@ -353,12 +362,18 @@ impl Store {
     }
 
     /// Records that messages from a server may have been missed between two moments.
-    pub fn add_gap(&self, server_id: i64, from_time: i64, to_time: i64) -> Result<(), StoreError> {
-        self.lock().execute(
+    pub fn add_gap(&self, server_id: i64, from_time: i64, to_time: i64) -> Result<Gap, StoreError> {
+        let connection = self.lock();
+        connection.execute(
             "INSERT INTO gaps (server_id, from_time, to_time) VALUES (?1, ?2, ?3)",
             params![server_id, from_time, to_time],
         )?;
-        Ok(())
+        Ok(Gap {
+            id: connection.last_insert_rowid(),
+            server_id,
+            from_time,
+            to_time,
+        })
     }
 
     pub fn gaps(&self) -> Result<Vec<Gap>, StoreError> {

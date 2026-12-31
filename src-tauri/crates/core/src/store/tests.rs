@@ -161,10 +161,10 @@ fn servers_and_subscriptions() {
     assert_eq!(kept.auth, AuthKind::None);
     assert_eq!(kept.username, None);
     store
-        .set_server_auth(server, AuthKind::Token, Some("phil"), Some(NOW + 90 * DAY))
+        .set_server_auth(server, AuthKind::Issued, Some("phil"), Some(NOW + 90 * DAY))
         .unwrap();
     let kept = store.server(server).unwrap().unwrap();
-    assert_eq!(kept.auth, AuthKind::Token);
+    assert_eq!(kept.auth, AuthKind::Issued);
     assert_eq!(kept.username.as_deref(), Some("phil"));
     assert_eq!(kept.token_expires_at, Some(NOW + 90 * DAY));
     store
@@ -207,8 +207,16 @@ fn servers_and_subscriptions() {
     assert_eq!(kept.last_seen_at, Some(NOW + 5));
     assert_eq!(kept.retention, Some(DAY / 2));
 
-    store.add_gap(server, NOW - 2 * DAY, NOW).unwrap();
+    let gap = store.add_gap(server, NOW - 2 * DAY, NOW).unwrap();
+    assert_eq!((gap.from_time, gap.to_time), (NOW - 2 * DAY, NOW));
+    assert_eq!(store.gaps().unwrap(), [gap]);
+
+    // It goes with the messages of its time.
+    store.set_retention(Retention::Days(7)).unwrap();
+    store.prune(NOW + 6 * DAY).unwrap();
     assert_eq!(store.gaps().unwrap().len(), 1);
+    store.prune(NOW + 8 * DAY).unwrap();
+    assert!(store.gaps().unwrap().is_empty());
 }
 
 #[test]

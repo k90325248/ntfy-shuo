@@ -4,9 +4,11 @@ CREATE TABLE servers (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   -- As ServerUrl spells it: scheme, host and port, no trailing slash.
   url TEXT NOT NULL UNIQUE,
-  -- How to sign in. The password or token itself is not kept here.
-  auth TEXT NOT NULL DEFAULT 'none' CHECK (auth IN ('none', 'basic', 'token')),
+  -- How to sign in: as nobody, with a password, with a token the user supplied, or with a token
+  -- the app had issued for itself. The password or token itself is not kept here.
+  auth TEXT NOT NULL DEFAULT 'none' CHECK (auth IN ('none', 'basic', 'token', 'issued')),
   username TEXT,
+  -- When an issued token stops working.
   token_expires_at INTEGER,
   -- The id of the newest message known to have arrived, to ask for what came after it.
   marker TEXT,

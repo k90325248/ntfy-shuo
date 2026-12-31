@@ -42,6 +42,8 @@ pub struct StoredMessage {
     pub body: String,
     pub markdown: bool,
     pub priority: u8,
+    /// Written out as `{ name, emoji }`, the emoji being the one the tag stands for, if any.
+    #[serde(serialize_with = "crate::message::serialize_tags")]
     pub tags: Vec<String>,
     pub click: Option<String>,
     pub icon: Option<String>,
@@ -428,10 +430,13 @@ impl Store {
         let Retention::Days(days) = retention else {
             return Ok(Vec::new());
         };
+        let oldest = now - i64::from(days) * 24 * 60 * 60;
+        // A gap is only worth pointing out among the messages around it.
+        connection.execute("DELETE FROM gaps WHERE to_time < ?1", [oldest])?;
         let mut statement = connection
             .prepare("DELETE FROM messages WHERE starred = 0 AND time < ?1 RETURNING id")?;
         let removed = statement
-            .query_map([now - i64::from(days) * 24 * 60 * 60], |row| row.get(0))?
+            .query_map([oldest], |row| row.get(0))?
             .collect::<Result<_, _>>()?;
         Ok(removed)
     }

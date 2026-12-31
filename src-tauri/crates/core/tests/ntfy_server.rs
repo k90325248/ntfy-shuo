@@ -16,8 +16,13 @@ mod support;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use ntfy_shuo_core::accounts::{
+    AccountError, Accounts, MemorySecrets, Revocation, SecretStore, SignIn,
+};
 use ntfy_shuo_core::client::{http_client, ClientError, Credentials, Since};
-use ntfy_shuo_core::engine::{ConnectionProblem, ConnectionState, CoreEvent, Engine};
+use ntfy_shuo_core::engine::{
+    ConnectionProblem, ConnectionState, CoreEvent, CredentialSource, Engine,
+};
 use ntfy_shuo_core::message::ServerEvent;
 use ntfy_shuo_core::server::ServerUrl;
 use ntfy_shuo_core::store::{AuthKind, Store, SubscriptionProblem};
@@ -606,7 +611,7 @@ async fn a_token_is_kept_from_running_out() {
         .store
         .set_server_auth(
             harness.server_id,
-            AuthKind::Token,
+            AuthKind::Issued,
             Some("tester"),
             issued.expires,
         )
@@ -678,4 +683,154 @@ async fn an_absence_longer_than_the_server_remembers_is_recorded() {
     Publisher::new().send(&topic, "after reconnecting").await;
     harness.wait_for_message("after reconnecting").await;
     assert_eq!(harness.store.gaps().unwrap().len(), 1);
+}
+
+fn test_sign_in() -> SignIn {
+    let Credentials::Basic { username, password } = test_account() else {
+        unreachable!()
+    };
+    SignIn::Password {
+        username,
+        password,
+        keep_password: false,
+    }
+}
+
+fn accounts() -> (Accounts, Store, MemorySecrets) {
+    let store = Store::open_in_memory().unwrap();
+    let secrets = MemorySecrets::default();
+    let accounts = Accounts::new(
+        store.clone(),
+        http_client().unwrap(),
+        secrets.clone(),
+        "the tests",
+    );
+    (accounts, store, secrets)
+}
+
+#[tokio::test]
+#[ignore = "needs the ntfy test server: scripts/ntfy-test-server.sh start"]
+async fn signing_in_with_a_password_leaves_a_token_and_no_password() {
+    let (accounts, store, secrets) = accounts();
+    let Credentials::Basic { password, .. } = test_account() else {
+        unreachable!()
+    };
+
+    assert!(matches!(
+        accounts
+            .add_server(
+                &ntfy_url(),
+                SignIn::Password {
+                    username: "tester".into(),
+                    password: "not the password".into(),
+                    keep_password: true,
+                },
+            )
+            .await,
+        Err(AccountError::Client(ClientError::Unauthorized))
+    ));
+    assert!(store.servers().unwrap().is_empty());
+
+    let server = accounts
+        .add_server(&ntfy_url(), test_sign_in())
+        .await
+        .unwrap();
+    assert_eq!(server.auth, AuthKind::Issued);
+    assert_eq!(server.username.as_deref(), Some("tester"));
+    let ninety_days = 90 * 24 * 60 * 60;
+    let expires = server.token_expires_at.unwrap();
+    assert!((expires - now() - ninety_days).abs() < 60, "{expires}");
+
+    let token = secrets.get(&server.url).unwrap().unwrap();
+    assert!(token.starts_with("tk_"));
+    assert_ne!(token, password);
+    let with_token = client(&ntfy_url(), accounts.credentials(server.id).unwrap());
+    assert_eq!(with_token.account().await.unwrap().username, "tester");
+
+    // Signing in again replaces the token, and the server is told to forget the old one.
+    let again = accounts.sign_in(server.id, test_sign_in()).await.unwrap();
+    assert_eq!(again.auth, AuthKind::Issued);
+    let newer = secrets.get(&server.url).unwrap().unwrap();
+    assert_ne!(newer, token);
+    assert_eq!(
+        with_token.account().await,
+        Err(ClientError::Unauthorized),
+        "the replaced token still works"
+    );
+
+    // Removing the server takes its token along.
+    let with_newer = client(&ntfy_url(), Credentials::Token(newer));
+    assert!(with_newer.account().await.is_ok());
+    assert_eq!(
+        accounts.remove_server(server.id).await.unwrap(),
+        Revocation::Revoked
+    );
+    assert_eq!(with_newer.account().await, Err(ClientError::Unauthorized));
+    assert_eq!(secrets.get(&server.url), Ok(None));
+    assert!(store.servers().unwrap().is_empty());
+    assert!(matches!(
+        accounts.remove_server(server.id).await,
+        Err(AccountError::NotFound)
+    ));
+}
+
+#[tokio::test]
+#[ignore = "needs the ntfy test server: scripts/ntfy-test-server.sh start"]
+async fn a_token_the_user_supplied_is_used_and_left_alone() {
+    let (accounts, _, secrets) = accounts();
+    let with_password = client(&ntfy_url(), test_account());
+    let theirs = with_password
+        .create_token("made by the user", now() + 3600)
+        .await
+        .unwrap();
+
+    assert!(matches!(
+        accounts
+            .add_server(&ntfy_url(), SignIn::Token("tk_nosuchtoken".into()))
+            .await,
+        Err(AccountError::Client(ClientError::Unauthorized))
+    ));
+
+    let server = accounts
+        .add_server(&ntfy_url(), SignIn::Token(format!(" {}\n", theirs.token)))
+        .await
+        .unwrap();
+    assert_eq!(server.auth, AuthKind::Token);
+    assert_eq!(server.username.as_deref(), Some("tester"));
+    assert_eq!(server.token_expires_at, None);
+    assert_eq!(secrets.get(&server.url), Ok(Some(theirs.token.clone())));
+
+    // It is theirs: removing the server does not revoke it.
+    assert_eq!(
+        accounts.remove_server(server.id).await.unwrap(),
+        Revocation::NotNeeded
+    );
+    let with_theirs = client(&ntfy_url(), Credentials::Token(theirs.token.clone()));
+    assert!(with_theirs.account().await.is_ok());
+    with_password.revoke_token(&theirs.token).await.unwrap();
+}
+
+#[tokio::test]
+#[ignore = "needs the ntfy test server: scripts/ntfy-test-server.sh start"]
+async fn a_server_is_added_without_signing_in() {
+    let (accounts, _, secrets) = accounts();
+    let server = accounts
+        .add_server(&format!("{}/", ntfy_url()), SignIn::Anonymous)
+        .await
+        .unwrap();
+    assert_eq!(server.auth, AuthKind::None);
+    assert_eq!(server.url.as_str(), ntfy_url());
+    assert_eq!(secrets.get(&server.url), Ok(None));
+    assert_eq!(
+        accounts.credentials(server.id),
+        Some(Credentials::Anonymous)
+    );
+    assert!(matches!(
+        accounts.add_server(&ntfy_url(), SignIn::Anonymous).await,
+        Err(AccountError::AlreadyAdded)
+    ));
+    assert_eq!(
+        accounts.remove_server(server.id).await.unwrap(),
+        Revocation::NotNeeded
+    );
 }

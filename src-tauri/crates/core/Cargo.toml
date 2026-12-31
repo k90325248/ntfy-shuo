@@ -8,6 +8,8 @@ publish = false
 
 [dependencies]
 base64 = "0.22"
+# The emoji that tags stand for, by GitHub's short codes.
+emojis = "0.9"
 fastrand = "2"
 log = "0.4"
 # TLS by rustls, checked against the system's own trust settings (rustls-platform-verifier), with
