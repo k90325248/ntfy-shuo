@@ -60,7 +60,7 @@
 ## 需求第 10 節的兩項
 
 - **預覽版和更新網址**：2026-12-30 決定不勾 GitHub 的 pre-release，改在 release 的標題和說明寫明是預覽。驗證版裡寫死的更新網址是 `releases/latest/download/latest.json`，它會略過勾了 pre-release 的版本；0.1.0 一旦勾了，已安裝的驗證版就更新不上來。更新網址只放在 `src-tauri/tauri.conf.json` 一處。
-- **別人的 Mac 實測**：不擋 0.1。CI 繼續在 macOS 15 和 26 沒看過憑證的機器上安裝並啟動，README 寫明人工實測只在 macOS 27。找到人測了，結果補進 [verification.md](verification.md)。
+- **別人的 Mac 實測**：不擋 0.1。CI 繼續在 macOS 15 和 26 沒看過憑證的機器上安裝並啟動（`main` 和版本標籤上），README 寫明人工實測只在 macOS 27。找到人測了，結果補進 [verification.md](verification.md)。
 
 ## 限制
 

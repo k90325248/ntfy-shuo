@@ -118,7 +118,10 @@ jobs:
         run: security delete-keychain "$RUNNER_TEMP/signing.keychain-db" || true
 
   # The build on machines that have never seen the signing certificate, as a user's Mac has not.
+  # On main and on a version tag only: it takes two more macOS machines, the kind that runs
+  # short, and a branch seldom changes what it checks. A release still waits for it.
   check-macos:
+    if: github.ref_type == 'tag' || github.ref == 'refs/heads/main'
     needs: build
     strategy:
       fail-fast: false

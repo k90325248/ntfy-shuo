@@ -23,8 +23,8 @@
 
    它會改寫 `site/content/` 裡兩個語言的 `4.help/2.releases.md`，一起提交。沒做的話 `pnpm test` 不會過（[site.md](site.md#版本紀錄頁)）。App 這一版有改到的行為，文件網站的頁面也在這時候一起改。
 
-4. 提交，推上去，等 CI 全部通過。
-5. 在那個提交上打標籤並推送，標籤是 `v` 加版本號：
+4. 提交，推上去，合併到 `main`，等 `main` 上的 CI 全部通過。`check-macos` 在其他分支上不跑，所以要看的是 `main` 那一次。
+5. 在 `main` 的那個提交上打標籤並推送，標籤是 `v` 加版本號：
 
    ```bash
    git tag v0.1.1
@@ -60,7 +60,7 @@ release-notes/
 | --- | --- |
 | `lint`、`core` | 畫面的 lint 和測試；核心對真的 ntfy 伺服器的測試 |
 | `build` | 兩個平台各建置一次。macOS 用自簽憑證簽章，產生 DMG 和更新用的 `.app.tar.gz`；Windows 產生 NSIS 安裝檔，它同時也是更新檔。更新檔用更新金鑰簽章 |
-| `check-macos` | 在沒看過憑證的 macOS 15 和 26 上安裝 DMG，確認簽章有效、系統讓 App 啟動 |
+| `check-macos` | 只在 `main` 和標籤上跑。在沒看過憑證的 macOS 15 和 26 上安裝 DMG，確認簽章有效、系統讓 App 啟動 |
 | `docs` | 文件網站的型別檢查、建置和連結檢查（[site.md](site.md)） |
 | `release` | 只在標籤上跑。把兩個平台的檔案集中起來，寫出 `latest.json`，把每個語言的版本說明組成內文，建立 GitHub release |
 | `publish-docs` | 只在標籤上跑，排在 `release` 之後。把 `docs` 建好的網站部署到 GitHub Pages |
