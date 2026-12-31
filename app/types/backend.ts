@@ -172,6 +172,8 @@ export interface UpdateStatus {
   total: number | null;
   /** Why the last look or the last installation failed, in the program's own words. */
   failure: string | null;
+  /** Which of the two failed, while `failure` is set. */
+  failedStep: 'check' | 'install' | null;
 }
 
 /** Whether the app starts when the user logs in, and whether this copy can be set to. */

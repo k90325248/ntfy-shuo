@@ -315,6 +315,9 @@
     "releaseNotes": "版本說明",
     "unsupported": "開發中的版本不會檢查更新。",
     "failed": "更新沒有完成",
+    "unknown": "不確定有沒有新版本",
+    "checkFailed": "無法檢查更新",
+    "checkFailedHint": "連不上 GitHub。確認網路後再按一次「檢查更新」。",
     "badge": "有新版本",
     "notification": {
       "title": "Ntfy Shuo {version} 可以更新了",
