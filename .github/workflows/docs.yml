@@ -1,0 +1,35 @@
+name: Docs
+# Publishes the documentation site as it is on the chosen branch, without releasing anything: for
+# a change to the pages alone. A release publishes the site by itself (ci.yml), so this is not
+# part of one. The site describes the version people can download: publish from a commit whose
+# app is already released.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: ./.github/actions/build-docs
+      - uses: actions/upload-pages-artifact@v5.0.1
+        with:
+          path: site/.output/public
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    # One at a time, and a deployment that has started is left to finish.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5.0.1

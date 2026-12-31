@@ -2,7 +2,7 @@
 
 [ntfy](https://ntfy.sh) 的桌面客戶端，支援 macOS 和 Windows：一直連著你的伺服器，每則訊息跳一則通知，並把訊息留在可以搜尋的歷史裡。
 
-[English](README.md)
+[English](README.md) · [文件網站](https://k90325248.github.io/ntfy-shuo/)
 
 > **狀態：預覽版。** 1.0 之前的版本已經可以使用，但還沒做完，用法之後可能會改。
 
@@ -88,9 +88,11 @@ pnpm run ntfy:start && pnpm run test:core   # 用 Docker 裡真的 ntfy 伺服�
 
 ## 文件
 
+安裝和使用的說明在[文件網站](https://k90325248.github.io/ntfy-shuo/)，有繁體中文和英文。下面是開發用的文件。
+
 - [需求](docs/requirements.md)和 [0.1 的計畫](docs/plan-0.1.md)
 - 設計：[核心](docs/core.md)、[視窗和殼](docs/app.md)、[通知](docs/notifications.md)
-- [發布](docs/release.md)
+- [發布](docs/release.md)和[文件網站](docs/site.md)
 - [驗證版紀錄](docs/verification.md)：0.1 之前，確認不買簽章做不做得到
 
 ## 授權

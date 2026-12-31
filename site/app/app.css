@@ -1,0 +1,27 @@
+/* Docus loads Tailwind and Nuxt UI itself. This adds what is the site's own. */
+
+/* The site's own components. */
+@source './';
+
+/* The app's blue, as in app/assets/css/main.css. */
+@theme static {
+  --color-brand-50: #f0f4fb;
+  --color-brand-100: #e0e8f6;
+  --color-brand-200: #c3d2ef;
+  --color-brand-300: #91aff2;
+  --color-brand-400: #7293d1;
+  --color-brand-500: #567bbf;
+  --color-brand-600: #4568b2;
+  --color-brand-700: #36548f;
+  --color-brand-800: #304775;
+  --color-brand-900: #2d3e60;
+  --color-brand-950: #1c263d;
+}
+
+:root {
+  --ui-primary: #4568b2;
+}
+
+.dark {
+  --ui-primary: #91aff2;
+}

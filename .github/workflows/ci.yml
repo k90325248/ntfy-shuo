@@ -118,7 +118,10 @@ jobs:
         run: security delete-keychain "$RUNNER_TEMP/signing.keychain-db" || true
 
   # The build on machines that have never seen the signing certificate, as a user's Mac has not.
+  # On main and on a version tag only: it takes two more macOS machines, the kind that runs
+  # short, and a branch seldom changes what it checks. A release still waits for it.
   check-macos:
+    if: github.ref_type == 'tag' || github.ref == 'refs/heads/main'
     needs: build
     strategy:
       fail-fast: false
@@ -133,11 +136,23 @@ jobs:
           path: release-assets
       - run: bash scripts/release/check-macos.sh release-assets/*.dmg
 
+  # The documentation site, checked and rendered as it will be published (docs/site.md). On every
+  # push, so that a page that stopped building is noticed long before a release needs it.
+  docs:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: ./.github/actions/build-docs
+      - uses: actions/upload-pages-artifact@v5.0.1
+        if: github.ref_type == 'tag'
+        with:
+          path: site/.output/public
+
   # A version tag publishes what was built, once everything above has passed. Nothing else does:
   # a push to a branch only builds.
   release:
     if: github.ref_type == 'tag'
-    needs: [lint, core, build, check-macos]
+    needs: [lint, core, build, check-macos, docs]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -167,3 +182,23 @@ jobs:
             --title "Ntfy Shuo ${TAG#v} (preview)" \
             --notes-file release-body.md \
             --generate-notes
+
+  # The site goes out with the version it describes, once that version is published. A change to
+  # the pages alone is published by hand (docs.yml).
+  publish-docs:
+    if: github.ref_type == 'tag'
+    needs: [docs, release]
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    # One at a time, and a deployment that has started is left to finish.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5.0.1
