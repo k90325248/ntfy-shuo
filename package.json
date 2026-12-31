@@ -18,6 +18,7 @@
     "test:core": "cargo test --manifest-path src-tauri/Cargo.toml -p ntfy-shuo-core -- --include-ignored",
     "ntfy:start": "bash scripts/ntfy-test-server.sh start",
     "ntfy:stop": "bash scripts/ntfy-test-server.sh stop",
+    "release:version": "node scripts/release/bump.mjs",
     "tauri": "tauri"
   },
   "dependencies": {
