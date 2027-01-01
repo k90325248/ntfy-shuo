@@ -143,9 +143,7 @@ const startAtLogin = computed({
                 :title="t('servers.unencryptedTitle')"
                 :description="t('servers.unencryptedDescription')"
               />
-              <p v-if="statusOf(server).detail" class="text-muted text-xs wrap-anywhere">
-                {{ statusOf(server).detail }}
-              </p>
+              <ErrorDetail v-if="statusOf(server).detail" :detail="statusOf(server).detail" class="text-muted" />
             </div>
             <div class="settings-block flex flex-wrap gap-2">
               <UButton

@@ -26,6 +26,7 @@
     "failedTitle": "Ntfy Shuo cannot start"
   },
   "errors": {
+    "detail": "Technical details",
     "unknown": "Something unexpected went wrong",
     "noBackend": "The pages are not running inside the app",
     "unreachable": "The server cannot be reached",

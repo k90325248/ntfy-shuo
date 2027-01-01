@@ -6,6 +6,7 @@ import { emojiOf, headlineOf, placeGaps, previewOf } from '~/utils/messages';
 // The middle column (docs/requirements.md §3.9): the messages of what the left column has selected,
 // with search and filters (§3.7).
 const { t, locale } = useI18n();
+const errorText = useErrorText();
 const sources = useSources();
 const history = useHistory();
 const actions = useSourceActions();
@@ -308,10 +309,13 @@ const empty = computed(() => {
                 : 'i-lucide-inbox'
           "
           :title="t(`messages.empty.${empty}.title`)"
-          :description="empty === 'failed' ? failure?.detail : t(`messages.empty.${empty}.description`)"
+          :description="empty === 'failed' ? errorText(failure) : t(`messages.empty.${empty}.description`)"
           variant="naked"
           class="px-6 py-12"
         >
+          <template v-if="empty === 'failed' && failure" #body>
+            <ErrorDetail :detail="failure.detail" class="text-center" />
+          </template>
           <template v-if="empty === 'noServers' || empty === 'noTopics'" #actions>
             <UButton
               v-if="empty === 'noServers'"

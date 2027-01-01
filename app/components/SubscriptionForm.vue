@@ -56,7 +56,16 @@ async function submit() {
 </script>
 
 <template>
-  <UForm :schema="schema" :state="state" class="flex flex-col gap-4" @submit="submit">
+  <!-- Not checked when a field loses the focus: the dialog gives its first field the focus as it
+       opens, and whatever takes it away next (the menu that opened the dialog closing, a click on
+       another window) would mark an untouched field as missing. -->
+  <UForm
+    :schema="schema"
+    :state="state"
+    :validate-on="['input', 'change']"
+    class="flex flex-col gap-4"
+    @submit="submit"
+  >
     <UFormField v-if="serverItems.length > 1" :label="t('subscriptions.server')" name="serverId">
       <ShuoSelectMenu v-model="state.serverId" :items="serverItems" value-key="value" :disabled="busy" />
     </UFormField>
@@ -76,8 +85,9 @@ async function submit() {
       variant="subtle"
       icon="i-lucide-circle-alert"
       :title="failure.kind === 'duplicate' ? t('subscriptions.duplicate') : errorText(failure)"
-      :description="failure.kind === 'duplicate' ? undefined : failure.detail"
-    />
+    >
+      <template v-if="failure.kind !== 'duplicate'" #description><ErrorDetail :detail="failure.detail" /></template>
+    </UAlert>
     <div class="flex justify-end gap-2 pt-1">
       <UButton
         v-if="cancelable"

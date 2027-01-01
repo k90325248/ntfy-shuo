@@ -37,10 +37,12 @@ onMounted(async () => {
         v-if="failure"
         icon="i-lucide-circle-alert"
         :title="t('startup.failedTitle')"
-        :description="`${errorText(failure)}\n${failure.detail}`"
+        :description="errorText(failure)"
         variant="naked"
-        class="h-full whitespace-pre-line"
-      />
+        class="h-full"
+      >
+        <template #body><ErrorDetail :detail="failure.detail" class="text-center" /></template>
+      </UEmpty>
       <slot v-else />
     </main>
   </div>

@@ -89,7 +89,14 @@ async function submit(keepPassword: boolean) {
 </script>
 
 <template>
-  <UForm :schema="schema" :state="state" class="flex flex-col gap-4" @submit="submit(false)">
+  <!-- Not checked when a field loses the focus, for the reason given in SubscriptionForm.vue. -->
+  <UForm
+    :schema="schema"
+    :state="state"
+    :validate-on="['input', 'change']"
+    class="flex flex-col gap-4"
+    @submit="submit(false)"
+  >
     <UFormField v-if="!server" :label="t('servers.address')" name="address">
       <ShuoInputText
         v-model="state.address"
@@ -142,14 +149,9 @@ async function submit(keepPassword: boolean) {
         }
       ]"
     />
-    <UAlert
-      v-if="failure"
-      color="error"
-      variant="subtle"
-      icon="i-lucide-circle-alert"
-      :title="errorText(failure)"
-      :description="failure.detail"
-    />
+    <UAlert v-if="failure" color="error" variant="subtle" icon="i-lucide-circle-alert" :title="errorText(failure)">
+      <template #description><ErrorDetail :detail="failure.detail" /></template>
+    </UAlert>
 
     <div class="flex justify-end gap-2 pt-1">
       <UButton
