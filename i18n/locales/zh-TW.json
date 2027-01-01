@@ -26,6 +26,7 @@
     "failedTitle": "Ntfy Shuo 無法啟動"
   },
   "errors": {
+    "detail": "技術細節",
     "unknown": "發生未預期的錯誤",
     "noBackend": "頁面不是在 App 裡執行",
     "unreachable": "連不上伺服器",

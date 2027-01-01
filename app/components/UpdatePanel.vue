@@ -104,7 +104,7 @@ function showReleaseNotes() {
       >
         <template #description>
           <p v-if="checkFailed">{{ t('updates.checkFailedHint') }}</p>
-          <p :class="checkFailed ? 'text-xs opacity-75' : ''">{{ status.failure }}</p>
+          <ErrorDetail :detail="status.failure" />
         </template>
       </UAlert>
     </div>
