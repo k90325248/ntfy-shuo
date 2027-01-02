@@ -15,7 +15,7 @@ members = ["crates/core", "crates/notify", "crates/secrets"]
 default-members = [".", "crates/core", "crates/notify", "crates/secrets"]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 license = "MIT"
 
