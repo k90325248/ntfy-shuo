@@ -13,6 +13,9 @@
 #   - a keepalive every 5 seconds (the shortest ntfy allows), so the tests need not wait 45
 set -euo pipefail
 
+# Git Bash on Windows would turn the paths inside the container into Windows ones.
+export MSYS_NO_PATHCONV=1
+
 NAME="${NTFY_TEST_CONTAINER:-ntfy-shuo-test}"
 PORT="${NTFY_TEST_PORT:-2586}"
 # The version the tests were last seen to pass against. Raise it on purpose: how a server replays
