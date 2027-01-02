@@ -67,6 +67,7 @@
   },
   "connection": {
     "idle": "No subscriptions",
+    "topicsRefused": "No readable topics",
     "connecting": "Connecting",
     "connected": "Connected",
     "problem": {
@@ -280,6 +281,7 @@
     "title": "Welcome to Ntfy Shuo",
     "description": "Four steps to start receiving messages from ntfy.",
     "skip": "Skip",
+    "progress": "Step {step} of {total}: {title}",
     "steps": {
       "server": {
         "title": "Server",

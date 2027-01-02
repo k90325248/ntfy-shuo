@@ -126,6 +126,8 @@ pub enum ConnectionProblem {
 pub enum ConnectionState {
     /// The server has no topics to follow.
     Idle,
+    /// It has topics, and refuses to let the account read any of them.
+    TopicsRefused,
     /// The first attempt is under way.
     Connecting,
     Connected,
@@ -416,8 +418,10 @@ impl Retry {
 enum Ended {
     /// The server is no longer in the store.
     Gone,
-    /// The server has no topics that can be followed.
-    NoTopics,
+    /// The server has no topics that can be followed: none at all, or none it lets be read.
+    NoTopics {
+        refused: bool,
+    },
     /// Topics the server refuses were set aside; the rest can be tried at once.
     TopicsRefused,
     Failed(ClientError),
@@ -520,9 +524,13 @@ impl Link {
             let wait = match ended {
                 Ended::Gone => return,
                 Ended::TopicsRefused => continue,
-                Ended::NoTopics => {
+                Ended::NoTopics { refused } => {
                     self.down_since = None;
-                    self.set_state(ConnectionState::Idle);
+                    self.set_state(if refused {
+                        ConnectionState::TopicsRefused
+                    } else {
+                        ConnectionState::Idle
+                    });
                     None
                 }
                 Ended::Failed(error) => {
@@ -581,15 +589,17 @@ impl Link {
             Ok(None) => return Ended::Gone,
             Err(error) => return error.into(),
         };
-        let subscriptions: Vec<Subscription> = match store.subscriptions_of(self.server_id) {
-            Ok(subscriptions) => subscriptions
-                .into_iter()
-                .filter(|subscription| subscription.problem.is_none())
-                .collect(),
-            Err(error) => return error.into(),
-        };
+        let (subscriptions, refused): (Vec<Subscription>, Vec<Subscription>) =
+            match store.subscriptions_of(self.server_id) {
+                Ok(subscriptions) => subscriptions
+                    .into_iter()
+                    .partition(|subscription| subscription.problem.is_none()),
+                Err(error) => return error.into(),
+            };
         if subscriptions.is_empty() {
-            return Ended::NoTopics;
+            return Ended::NoTopics {
+                refused: !refused.is_empty(),
+            };
         }
         let Some(credentials) = shared.credentials.credentials(self.server_id) else {
             return ClientError::Unauthorized.into();

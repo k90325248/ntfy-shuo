@@ -252,6 +252,39 @@ async fn the_engine_tells_what_keeps_a_server_down() {
     }
 }
 
+/// The server can be reached, so it is not down; but it has topics, so it is not without any.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_server_that_refuses_every_topic_says_so() {
+    let server = StandIn::answering(
+        "HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+    )
+    .await;
+    let mut harness = Harness::new(
+        &server.url(),
+        Credentials::Anonymous,
+        &["alerts", "backups"],
+        quick_options(),
+    );
+    harness.engine.sync().unwrap();
+    let state = harness
+        .wait_for("the refusal", |event| match event {
+            ntfy_shuo_core::engine::CoreEvent::Connection { state, .. }
+                if *state != ConnectionState::Connecting =>
+            {
+                Some(state.clone())
+            }
+            _ => None,
+        })
+        .await;
+    assert_eq!(state, ConnectionState::TopicsRefused);
+    assert!(harness
+        .store
+        .subscriptions()
+        .unwrap()
+        .iter()
+        .all(|subscription| subscription.problem.is_some()));
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn a_server_without_topics_is_left_alone() {
     let mut harness = Harness::new(

@@ -67,6 +67,7 @@
   },
   "connection": {
     "idle": "沒有訂閱",
+    "topicsRefused": "沒有可讀取的主題",
     "connecting": "連線中",
     "connected": "已連線",
     "problem": {
@@ -280,6 +281,7 @@
     "title": "歡迎使用 Ntfy Shuo",
     "description": "四個步驟，開始接收 ntfy 的訊息。",
     "skip": "略過",
+    "progress": "第 {step} 步，共 {total} 步：{title}",
     "steps": {
       "server": {
         "title": "伺服器",

@@ -45,6 +45,7 @@ function statusOf(server: Server) {
   if (connection.state === 'connected') return { dot: 'bg-success', text: t('connection.connected') };
   if (connection.state === 'connecting') return { dot: 'bg-warning animate-pulse', text: t('connection.connecting') };
   if (connection.state === 'idle') return { dot: 'bg-accented', text: t('connection.idle') };
+  if (connection.state === 'topicsRefused') return { dot: 'bg-error', text: t('connection.topicsRefused') };
   return { dot: 'bg-error', text: t(`connection.problem.${connection.problem}`) };
 }
 

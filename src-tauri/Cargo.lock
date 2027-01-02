@@ -2416,7 +2416,7 @@ dependencies = [
 
 [[package]]
 name = "ntfy-shuo"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "gethostname",
  "log",
@@ -2440,7 +2440,7 @@ dependencies = [
 
 [[package]]
 name = "ntfy-shuo-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "base64 0.22.1",
  "emojis",
@@ -2460,7 +2460,7 @@ dependencies = [
 
 [[package]]
 name = "ntfy-shuo-notify"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "getrandom 0.3.4",
  "serde_json",
@@ -2470,7 +2470,7 @@ dependencies = [
 
 [[package]]
 name = "ntfy-shuo-secrets"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "base64 0.22.1",
  "fastrand",

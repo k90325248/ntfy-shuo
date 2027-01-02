@@ -52,6 +52,8 @@ pub enum Link {
     /// Nothing to connect to.
     #[default]
     Idle,
+    /// There are topics, and none that can be read.
+    TopicsRefused,
     Connecting,
     Connected,
     /// Servers are out of reach: this many, which may be all there are.
@@ -63,12 +65,13 @@ pub enum Link {
 
 impl Link {
     pub fn of<'a>(states: impl IntoIterator<Item = &'a ConnectionState>) -> Self {
-        let (mut down, mut connecting, mut connected) = (0, 0, 0);
+        let (mut down, mut connecting, mut connected, mut refused) = (0, 0, 0, 0);
         for state in states {
             match state {
                 ConnectionState::Disconnected { .. } => down += 1,
                 ConnectionState::Connecting => connecting += 1,
                 ConnectionState::Connected => connected += 1,
+                ConnectionState::TopicsRefused => refused += 1,
                 ConnectionState::Idle => {}
             }
         }
@@ -81,6 +84,8 @@ impl Link {
             Self::Connecting
         } else if connected > 0 {
             Self::Connected
+        } else if refused > 0 {
+            Self::TopicsRefused
         } else {
             Self::Idle
         }
@@ -119,6 +124,7 @@ impl Status {
     fn line(&self, texts: &Texts) -> String {
         match self.link {
             Link::Idle => texts.get(texts::CONNECTION_IDLE),
+            Link::TopicsRefused => texts.get(texts::CONNECTION_TOPICS_REFUSED),
             Link::Connecting => texts.get(texts::CONNECTION_CONNECTING),
             Link::Connected => texts.get(texts::CONNECTION_CONNECTED),
             Link::Down { all: true, .. } => texts.get(texts::TRAY_DOWN),
@@ -526,10 +532,14 @@ mod tests {
 
     #[test]
     fn the_worst_connection_decides_what_the_icon_says() {
-        use ConnectionState::{Connected, Connecting, Idle};
+        use ConnectionState::{Connected, Connecting, Idle, TopicsRefused};
         assert_eq!(Link::of(&[]), Link::Idle);
         assert_eq!(Link::of(&[Idle, Idle]), Link::Idle);
         assert_eq!(Link::of(&[Idle, Connected]), Link::Connected);
+        // Topics that cannot be read are not the same as none, and only matter when nothing else
+        // arrives: the list of sources shows which ones they are.
+        assert_eq!(Link::of(&[Idle, TopicsRefused]), Link::TopicsRefused);
+        assert_eq!(Link::of(&[TopicsRefused, Connected]), Link::Connected);
         assert_eq!(Link::of(&[Connected, Connecting]), Link::Connecting);
         assert_eq!(
             Link::of(&[Connected, down(), Connecting]),
@@ -555,6 +565,10 @@ mod tests {
         assert_eq!(
             status(Link::Connected, 0).tooltip(&texts),
             "Ntfy Shuo\nConnected"
+        );
+        assert_eq!(
+            status(Link::TopicsRefused, 0).tooltip(&texts),
+            "Ntfy Shuo\nNo readable topics"
         );
         assert_eq!(
             status(Link::Connected, 3).tooltip(&texts),
