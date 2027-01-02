@@ -26,6 +26,7 @@ pub const TRAY_UNREAD: &str = "tray.unread";
 pub const TRAY_DOWN: &str = "tray.down";
 pub const TRAY_DOWN_SOME: &str = "tray.downSome";
 pub const CONNECTION_IDLE: &str = "connection.idle";
+pub const CONNECTION_TOPICS_REFUSED: &str = "connection.topicsRefused";
 pub const CONNECTION_CONNECTING: &str = "connection.connecting";
 pub const CONNECTION_CONNECTED: &str = "connection.connected";
 
@@ -198,6 +199,7 @@ mod tests {
             TRAY_DOWN,
             TRAY_DOWN_SOME,
             CONNECTION_IDLE,
+            CONNECTION_TOPICS_REFUSED,
             CONNECTION_CONNECTING,
             CONNECTION_CONNECTED,
         ];

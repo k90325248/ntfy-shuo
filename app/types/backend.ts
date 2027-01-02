@@ -7,6 +7,8 @@ export type ConnectionProblem =
 
 export type ConnectionState =
   | { state: 'idle' }
+  /** There are topics, and the server lets none of them be read. */
+  | { state: 'topicsRefused' }
   | { state: 'connecting' }
   | { state: 'connected' }
   | { state: 'disconnected'; since: number; problem: ConnectionProblem; detail: string };

@@ -64,9 +64,8 @@ function statusOf(server: Server) {
   if (connection.state === 'disconnected') {
     return { color: 'error' as const, text: t(`connection.problem.${connection.problem}`), detail: connection.detail };
   }
-  const color =
-    connection.state === 'connected' ? 'success' : connection.state === 'connecting' ? 'warning' : 'neutral';
-  return { color: color as 'success' | 'warning' | 'neutral', text: t(`connection.${connection.state}`), detail: '' };
+  const colors = { connected: 'success', connecting: 'warning', topicsRefused: 'error', idle: 'neutral' } as const;
+  return { color: colors[connection.state], text: t(`connection.${connection.state}`), detail: '' };
 }
 
 const retentions = computed(() => [

@@ -78,7 +78,13 @@ async function finish(completed: boolean) {
       </header>
 
       <!-- It shows where the user is; the steps are taken in order, by doing them. -->
-      <UStepper :model-value="step" :items="steps" size="sm" disabled />
+      <!-- Screen readers get one line instead: the stepper says its own in English, whatever the language. -->
+      <p class="sr-only" role="status">
+        {{ t('welcome.progress', { step: step + 1, total: steps.length, title: steps[step]?.title ?? '' }) }}
+      </p>
+      <div aria-hidden="true">
+        <UStepper :model-value="step" :items="steps" size="sm" disabled />
+      </div>
 
       <UCard :ui="{ body: 'flex flex-col gap-4' }">
         <template v-if="step === 0">
